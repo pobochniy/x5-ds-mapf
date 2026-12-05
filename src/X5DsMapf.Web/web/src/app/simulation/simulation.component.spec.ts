@@ -2,11 +2,26 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideZonelessChangeDetection } from '@angular/core';
 import { SimulationComponent } from './simulation.component';
 import { SimulationApiService } from './simulation-api.service';
-import { SimulationRunResponseModel } from './simulation.models';
+import { SimulationRunResponseModel, SimulationOptimizeResponseModel } from './simulation.models';
 import { I18nService } from '../shared/i18n/i18n.service';
 import { loadAllScopes } from '../shared/i18n/i18n.testing';
 import { AlertsService } from '../shared/alerts/alerts.service';
 import { serverRefusal } from '../shared/api/server-refusal.mock';
+
+/** Каталог для вьюх продукта: milk-1l выложен на полку, water-5l — нет */
+const testCatalog = [
+  { id: 'milk-1l', name: 'Молоко 1л', category: 'dairy', zone: 1, popularity: 0.3, weightKg: 1.0, volumeLiters: 1, pickTicks: 5 },
+  { id: 'water-5l', name: 'Вода 5л', category: 'drinks', zone: 0, popularity: 0.25, weightKg: 5.0, volumeLiters: 5, pickTicks: 6 }
+];
+
+/** Заказ с маршрутом обхода: один шаг на слот milk-1l */
+const testOrder = {
+  number: 1,
+  skuIds: ['milk-1l', 'water-5l'],
+  pickTimeSeconds: 90,
+  distanceMeters: 30,
+  route: { steps: [{ skuId: 'milk-1l', facing: { x: 1, y: 3 } }, { skuId: 'water-5l', facing: { x: 4, y: 5 } }] }
+};
 
 /** Минимальный ответ прогона: одна полка, один пикер, один кадр треда */
 function runResponse(completedOrders = 40): SimulationRunResponseModel {
@@ -34,10 +49,10 @@ function runResponse(completedOrders = 40): SimulationRunResponseModel {
         }
       ]
     },
-    catalog: [],
+    catalog: testCatalog,
     trace: [{ tick: 0, pickers: [{ x: 2, y: 8, activity: 1 }] }],
     heatmap: Array.from({ length: 10 }, () => new Array<number>(10).fill(0)),
-    orders: []
+    orders: [testOrder]
   };
 }
 
@@ -47,6 +62,8 @@ function optimizeResponse(): SimulationRunResponseModel & {
   optimizedTopology: SimulationRunResponseModel['topology'];
   traceAfter: SimulationRunResponseModel['trace'];
   heatmapAfter: number[][];
+  ordersAfter: SimulationRunResponseModel['orders'];
+  summary: SimulationOptimizeResponseModel['summary'];
   distanceImprovementPercent: number;
 } {
   return {
@@ -56,6 +73,17 @@ function optimizeResponse(): SimulationRunResponseModel & {
     optimizedTopology: runResponse().topology,
     traceAfter: runResponse().trace,
     heatmapAfter: runResponse().heatmap,
+    ordersAfter: [testOrder],
+    summary: {
+      movedSkus: 5,
+      heroDistBefore: 20.7,
+      heroDistAfter: 17.4,
+      heavyDistBefore: 29.4,
+      heavyDistAfter: 17.9,
+      coPairsAdjacentBefore: 7,
+      coPairsAdjacentAfter: 10,
+      topMoves: [{ skuId: 'milk-1l', name: 'Молоко 1л', distanceMovedMeters: 4.2 }]
+    },
     distanceImprovementPercent: 21.9
   };
 }
@@ -230,5 +258,57 @@ describe('SimulationComponent', () => {
 
     expect(fixture.componentInstance['paramsDirty']()).toBe(true);
     expect(el.querySelector('#sim-run')!.textContent).toContain('Пересчитать');
+  });
+
+  it('should render product rows in the Products tab', async () => {
+    await render();
+    el.querySelector<HTMLButtonElement>('#sim-tab-products')!.click();
+    fixture.detectChanges();
+
+    const table = el.querySelector('#sim-products')!;
+    expect(table).not.toBeNull();
+    expect(table.querySelectorAll('tbody tr')).toHaveLength(2);
+    expect(table.textContent).toContain('Молоко 1л');
+    expect(table.textContent).toContain('Вода 5л');
+  });
+
+  it('should render route steps in the Routes tab', async () => {
+    await render();
+    el.querySelector<HTMLButtonElement>('#sim-tab-routes')!.click();
+    fixture.detectChanges();
+
+    const route = el.querySelector('#sim-route')!;
+    expect(route).not.toBeNull();
+    expect(route.querySelectorAll('.sim-route-step')).toHaveLength(2);
+    expect(route.textContent).toContain('Молоко 1л');
+  });
+
+  it('should render the planogram SVG with product slots', async () => {
+    await render();
+    el.querySelector<HTMLButtonElement>('#sim-tab-planogram')!.click();
+    fixture.detectChanges();
+
+    const svg = el.querySelector('.sim-planogram');
+    expect(svg).not.toBeNull();
+    // один слот с milk-1l → одна точка с подсказкой
+    const circles = svg!.querySelectorAll('circle');
+    expect(circles).toHaveLength(1);
+    expect(circles[0].querySelector('title')!.textContent).toContain('Молоко 1л');
+  });
+
+  it('should show the effect breakdown in compare mode', async () => {
+    await render();
+    el.querySelector<HTMLButtonElement>('#sim-optimize')!.click();
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const effect = el.querySelector('#sim-effect');
+    expect(effect).not.toBeNull();
+    expect(effect!.textContent).toContain('Как получен результат');
+    // сводка «за счёт чего»: хиты и тяжёлое из сервера
+    expect(effect!.textContent).toContain('20,7');
+    expect(effect!.textContent).toContain('17,9');
   });
 });
