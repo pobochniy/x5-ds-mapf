@@ -52,7 +52,7 @@ export default {
   "simulation.export.routes": "Routes CSV",
   "simulation.help.orderType": "Express — small baskets (5–12 items, 15–30 min delivery). Stockup — large orders (20–45 items, up to 27 kg). Mix — both. Auto — share by preset.",
   "simulation.help.orders": "Orders in the shift. More orders — higher store load and more congestion. Typical run: 40–120 orders.",
-  "simulation.help.pickers": "Pickers on shift. Express darkstore: usually 4–8, large hub: 8–12. More pickers — faster picking, but more congestion in narrow aisles.",
+  "simulation.help.pickers": "Pickers on shift. Express darkstore: usually 4–8, hub: 8–12. More pickers — faster picking, but more congestion in narrow aisles.",
   "simulation.help.randomSeed": "Random seed",
   "simulation.help.rush": "Rush hour: order flow three times denser — stress test at peak. Affects congestion and travel; turn on to see degradation without optimization.",
   "simulation.help.seed": "Generator seed: same seed — same order stream. Needed for fair Before/After comparison (both phases on one stream). Change it or press 🎲 for a different stream.",
