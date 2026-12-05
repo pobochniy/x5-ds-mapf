@@ -1,237 +1,272 @@
-<div class="container-fluid py-3" id="simulation">
-  <h1 class="h3">{{ i18n.t('simulation.title') }}</h1>
-  <p class="text-body-secondary">{{ i18n.t('simulation.subtitle') }}</p>
+<div class="sim-page" id="simulation">
+  <!-- ── Hero: что это и зачем ── -->
+  <header class="sim-hero">
+    <div class="sim-hero-text">
+      <div class="sim-eyebrow">{{ i18n.t('simulation.hero.eyebrow') }}</div>
+      <h1 class="sim-title">{{ i18n.t('simulation.hero.title') }}</h1>
+      <p class="sim-tagline">{{ i18n.t('simulation.hero.tagline') }}</p>
+    </div>
+    <div class="sim-hero-actions">
+      <button type="button" class="sim-btn sim-btn-primary" id="sim-showcase-start" (click)="startShowcase()">
+        <span class="sim-btn-icon">▶</span>{{ i18n.t('simulation.hero.showcase') }}
+      </button>
+    </div>
+  </header>
 
-  <!-- ── Панель управления сменой ── -->
-  <div class="card mb-3">
-    <div class="card-body py-2">
-      <div class="row g-2 align-items-end">
-        <div class="col-6 col-md-3 col-lg-2">
-          <label class="form-label small mb-1" for="sim-preset">{{ i18n.t('simulation.control.preset') }}</label>
-          <select class="form-select form-select-sm" id="sim-preset"
+  <!-- ── Витрина: подсказка сценария ── -->
+  @if (showcaseStep() !== null) {
+    <div class="sim-showcase" id="sim-showcase">
+      <div class="sim-showcase-badge">
+        {{ i18n.t('simulation.showcase.stepOf', { n: showcaseStep()! + 1, total: 5 }) }}
+      </div>
+      <div class="sim-showcase-text">{{ showcaseCaption() }}</div>
+      <div class="sim-showcase-actions">
+        <button type="button" class="sim-btn sim-btn-ghost" id="sim-showcase-skip" (click)="skipShowcase()">
+          {{ i18n.t('simulation.showcase.skip') }}
+        </button>
+        <button type="button" class="sim-btn sim-btn-primary" id="sim-showcase-next" (click)="nextShowcaseStep()">
+          {{ showcaseStep() === 4 ? i18n.t('simulation.showcase.done') : i18n.t('simulation.showcase.next') }}
+        </button>
+      </div>
+    </div>
+  }
+
+  <div class="sim-layout">
+    <!-- ── Рейл управления сменой ── -->
+    <aside class="sim-rail">
+      <section class="sim-panel">
+        <h2 class="sim-panel-title">{{ i18n.t('simulation.control.scenario') }}</h2>
+
+        <label class="sim-field" for="sim-preset">
+          <span class="sim-field-label">{{ i18n.t('simulation.control.preset') }}</span>
+          <select class="sim-select" id="sim-preset"
                   [value]="presetId()" (change)="presetId.set($any($event.target).value)">
             @for (preset of presets(); track preset.id) {
               <option [value]="preset.id">{{ preset.name }}</option>
             }
           </select>
-        </div>
-        <div class="col-4 col-md-2 col-lg-1">
-          <label class="form-label small mb-1" for="sim-pickers">{{ i18n.t('simulation.control.pickers') }}</label>
-          <input class="form-control form-control-sm" id="sim-pickers" type="number" min="1" max="12"
-                 [value]="pickers()" (input)="pickers.set(+$any($event.target).value || 1)" />
-        </div>
-        <div class="col-4 col-md-2 col-lg-1">
-          <label class="form-label small mb-1" for="sim-orders">{{ i18n.t('simulation.control.orders') }}</label>
-          <input class="form-control form-control-sm" id="sim-orders" type="number" min="5" max="300"
-                 [value]="orders()" (input)="orders.set(+$any($event.target).value || 5)" />
-        </div>
-        <div class="col-4 col-md-2 col-lg-1">
-          <label class="form-label small mb-1" for="sim-seed">{{ i18n.t('simulation.control.seed') }}</label>
-          <input class="form-control form-control-sm" id="sim-seed" type="number" min="1"
-                 [value]="seed()" (input)="seed.set(+$any($event.target).value || 1)" />
-        </div>
-        <div class="col-6 col-md-3 col-lg-2">
-          <label class="form-label small mb-1" for="sim-speed">
-            {{ i18n.t('simulation.control.speed') }}: ×{{ speed() }}
+        </label>
+
+        <div class="sim-field-row">
+          <label class="sim-field" for="sim-pickers">
+            <span class="sim-field-label">{{ i18n.t('simulation.control.pickers') }}</span>
+            <input class="sim-input" id="sim-pickers" type="number" min="1" max="12"
+                   [value]="pickers()" (input)="pickers.set(+$any($event.target).value || 1)" />
           </label>
-          <input class="form-range" id="sim-speed" type="range" min="1" max="60"
-                 [value]="speed()" (input)="speed.set(+$any($event.target).value)" />
+          <label class="sim-field" for="sim-orders">
+            <span class="sim-field-label">{{ i18n.t('simulation.control.orders') }}</span>
+            <input class="sim-input" id="sim-orders" type="number" min="5" max="300"
+                   [value]="orders()" (input)="orders.set(+$any($event.target).value || 5)" />
+          </label>
         </div>
-        <div class="col-6 col-md-auto">
-          <div class="form-check">
-            <input class="form-check-input" id="sim-rush" type="checkbox"
-                   [checked]="rushHour()" (change)="rushHour.set($any($event.target).checked)" />
-            <label class="form-check-label small" for="sim-rush">{{ i18n.t('simulation.control.rush') }}</label>
+
+        <div class="sim-field">
+          <span class="sim-field-label">{{ i18n.t('simulation.control.orderType') }}</span>
+          <div class="sim-segment" role="group">
+            <button type="button" class="sim-seg" [class.on]="orderProfile() === null"
+                    (click)="setOrderProfile(-1)">{{ i18n.t('simulation.control.orderAuto') }}</button>
+            <button type="button" class="sim-seg" [class.on]="orderProfile() === 0"
+                    (click)="setOrderProfile(0)">{{ i18n.t('simulation.control.orderExpress') }}</button>
+            <button type="button" class="sim-seg" [class.on]="orderProfile() === 0.35"
+                    (click)="setOrderProfile(0.35)">{{ i18n.t('simulation.control.orderMix') }}</button>
+            <button type="button" class="sim-seg" [class.on]="orderProfile() === 1"
+                    (click)="setOrderProfile(1)">{{ i18n.t('simulation.control.orderStockup') }}</button>
           </div>
         </div>
-        <div class="col-12 col-md d-flex flex-wrap gap-2 justify-content-md-end">
-          <button class="btn btn-sm btn-primary" id="sim-run" [disabled]="busy()" (click)="runShift()">
+
+        <label class="sim-switch" for="sim-rush">
+          <input type="checkbox" id="sim-rush" [checked]="rushHour()"
+                 (change)="rushHour.set($any($event.target).checked)" />
+          <span class="sim-switch-track"><span class="sim-switch-thumb"></span></span>
+          <span class="sim-switch-label">{{ i18n.t('simulation.control.rush') }}</span>
+        </label>
+
+        <div class="sim-field-row">
+          <label class="sim-field" for="sim-seed">
+            <span class="sim-field-label">{{ i18n.t('simulation.control.seed') }}</span>
+            <input class="sim-input" id="sim-seed" type="number" min="1"
+                   [value]="seed()" (input)="seed.set(+$any($event.target).value || 1)" />
+          </label>
+        </div>
+
+        <div class="sim-rail-actions">
+          <button type="button" class="sim-btn sim-btn-primary w-100" id="sim-run"
+                  [disabled]="busy()" (click)="runShift()">
             {{ i18n.t('simulation.action.run') }}
           </button>
-          <button class="btn btn-sm btn-outline-primary" id="sim-rush-run" [disabled]="busy()" (click)="runRushHour()">
-            {{ i18n.t('simulation.action.rushRun') }}
-          </button>
-          <button class="btn btn-sm btn-outline-secondary" id="sim-play" (click)="togglePlay()">
-            {{ playing() ? i18n.t('simulation.action.pause') : i18n.t('simulation.action.play') }}
-          </button>
-          <button class="btn btn-sm btn-success" id="sim-optimize" [disabled]="busy() || runResult() == null"
-                  (click)="optimizeLayout()">
-            {{ i18n.t('simulation.action.optimize') }}
-          </button>
         </div>
-      </div>
+      </section>
 
-      <div class="row g-2 mt-1">
-        <div class="col-12 col-md-auto">
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" id="sim-heatmap" type="checkbox"
-                   [checked]="showHeatmap()" (change)="showHeatmap.set($any($event.target).checked)" />
-            <label class="form-check-label small" for="sim-heatmap">{{ i18n.t('simulation.view.heatmap') }}</label>
-          </div>
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" id="sim-trails" type="checkbox"
-                   [checked]="showTrails()" (change)="showTrails.set($any($event.target).checked)" />
-            <label class="form-check-label small" for="sim-trails">{{ i18n.t('simulation.view.trails') }}</label>
-          </div>
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" id="sim-edit" type="checkbox"
-                   [checked]="editMode()" (change)="editMode.set($any($event.target).checked)" />
-            <label class="form-check-label small" for="sim-edit">{{ i18n.t('simulation.view.edit') }}</label>
-          </div>
-          @if (editMode()) {
-            <div class="form-check form-check-inline">
-              <input class="form-check-input" id="sim-edit-shelf" type="radio" name="sim-edit-tool"
-                     checked (change)="editTool.set('shelf')" />
-              <label class="form-check-label small" for="sim-edit-shelf">{{ i18n.t('simulation.edit.tool.shelf') }}</label>
+      <section class="sim-panel">
+        <h2 class="sim-panel-title">{{ i18n.t('simulation.control.layers') }}</h2>
+        <label class="sim-switch" for="sim-heatmap">
+          <input type="checkbox" id="sim-heatmap" [checked]="showHeatmap()"
+                 (change)="showHeatmap.set($any($event.target).checked)" />
+          <span class="sim-switch-track"><span class="sim-switch-thumb"></span></span>
+          <span class="sim-switch-label">{{ i18n.t('simulation.view.heatmap') }}</span>
+        </label>
+        <label class="sim-switch" for="sim-trails">
+          <input type="checkbox" id="sim-trails" [checked]="showTrails()"
+                 (change)="showTrails.set($any($event.target).checked)" />
+          <span class="sim-switch-track"><span class="sim-switch-thumb"></span></span>
+          <span class="sim-switch-label">{{ i18n.t('simulation.view.trails') }}</span>
+        </label>
+        <label class="sim-switch" for="sim-edit">
+          <input type="checkbox" id="sim-edit" [checked]="editMode()"
+                 (change)="editMode.set($any($event.target).checked)" />
+          <span class="sim-switch-track"><span class="sim-switch-thumb"></span></span>
+          <span class="sim-switch-label">{{ i18n.t('simulation.view.edit') }}</span>
+        </label>
+        @if (editMode()) {
+          <div class="sim-field">
+            <span class="sim-field-label">{{ i18n.t('simulation.edit.toolLabel') }}</span>
+            <div class="sim-segment">
+              <button type="button" class="sim-seg" [class.on]="editTool() === 'shelf'"
+                      (click)="editTool.set('shelf')">{{ i18n.t('simulation.edit.tool.shelf') }}</button>
+              <button type="button" class="sim-seg" [class.on]="editTool() === 'packing'"
+                      (click)="editTool.set('packing')">{{ i18n.t('simulation.edit.tool.packing') }}</button>
             </div>
-            <div class="form-check form-check-inline">
-              <input class="form-check-input" id="sim-edit-packing" type="radio" name="sim-edit-tool"
-                     (change)="editTool.set('packing')" />
-              <label class="form-check-label small" for="sim-edit-packing">{{ i18n.t('simulation.edit.tool.packing') }}</label>
-            </div>
-            @if (topologyDirty()) {
-              <button class="btn btn-sm btn-outline-warning ms-2" id="sim-edit-reset" (click)="resetTopology()">
-                {{ i18n.t('simulation.edit.reset') }}
-              </button>
-            }
+          </div>
+          @if (topologyDirty()) {
+            <button type="button" class="sim-btn sim-btn-ghost w-100" id="sim-edit-reset" (click)="resetTopology()">
+              {{ i18n.t('simulation.edit.reset') }}
+            </button>
           }
-        </div>
-      </div>
+          <p class="sim-hint">{{ i18n.t('simulation.edit.hint') }}</p>
+        }
+      </section>
 
-      @if (editMode()) {
-        <div class="form-text mt-1">{{ i18n.t('simulation.edit.hint') }}</div>
-      }
-      @if (busy()) {
-        <div class="form-text mt-1">{{ i18n.t('simulation.status.busy') }}</div>
-      }
-    </div>
-  </div>
+      <button type="button" class="sim-btn sim-btn-optimize w-100" id="sim-optimize"
+              [disabled]="busy() || runResult() == null" (click)="optimizeLayout()">
+        <span class="sim-btn-icon">⚡</span>{{ i18n.t('simulation.action.optimize') }}
+      </button>
+    </aside>
 
-  <!-- ── Режим сравнения «До / После» ── -->
-  @if (mode() === 'compare' && optimizeResult() != null) {
-    <div class="d-flex flex-wrap align-items-center gap-2 mb-2" id="sim-compare">
-      <span class="small text-body-secondary">{{ i18n.t('simulation.compare.view') }}</span>
-      <div class="btn-group btn-group-sm" role="group">
-        <button type="button" class="btn" [class.btn-secondary]="phase() !== 'before'"
-                [class.btn-outline-secondary]="phase() === 'before'" id="sim-phase-before"
-                (click)="setPhase('before')">{{ i18n.t('simulation.compare.before') }}</button>
-        <button type="button" class="btn" [class.btn-secondary]="phase() !== 'after'"
-                [class.btn-outline-secondary]="phase() === 'after'" id="sim-phase-after"
-                (click)="setPhase('after')">{{ i18n.t('simulation.compare.after') }}</button>
-      </div>
-      <span class="badge text-bg-success fs-6" id="sim-improvement">
-        {{ i18n.t('simulation.compare.improvement', { percent: improvementText() }) }}
-      </span>
-    </div>
-  }
-
-  <div class="row g-3">
     <!-- ── Сцена ── -->
-    <div class="col-12 col-xl-8">
-      <div class="card">
-        <div class="card-body p-2">
-          <canvas #scene id="sim-scene" class="w-100 d-block" [class.edit-cursor]="editMode()"
-                  (click)="onSceneClick($event)"></canvas>
-          <div class="d-flex flex-wrap gap-3 mt-2 small" id="sim-legend">
-            <span><i class="legend-swatch" style="background: #f59e0b"></i>{{ i18n.t('simulation.legend.dry') }}</span>
-            <span><i class="legend-swatch" style="background: #3b82f6"></i>{{ i18n.t('simulation.legend.cool') }}</span>
-            <span><i class="legend-swatch" style="background: #06b6d4"></i>{{ i18n.t('simulation.legend.frozen') }}</span>
-            <span>📦 {{ i18n.t('simulation.legend.packing') }}</span>
-            <span><i class="legend-swatch rounded-circle" style="background: #22c55e"></i>{{ i18n.t('simulation.legend.walking') }}</span>
-            <span><i class="legend-swatch rounded-circle" style="background: #eab308"></i>{{ i18n.t('simulation.legend.picking') }}</span>
-            <span><i class="legend-swatch rounded-circle" style="background: #a855f7"></i>{{ i18n.t('simulation.legend.packingActivity') }}</span>
-            <span><i class="legend-swatch rounded-circle" style="background: #9ca3af"></i>{{ i18n.t('simulation.legend.idle') }}</span>
+    <main class="sim-stage-wrap">
+      @if (mode() === 'compare' && optimizeResult() != null) {
+        <div class="sim-compare" id="sim-compare">
+          <div class="sim-compare-toggle" role="group">
+            <button type="button" id="sim-phase-before" [class.on]="phase() !== 'before'"
+                    (click)="setPhase('before')">{{ i18n.t('simulation.compare.before') }}</button>
+            <button type="button" id="sim-phase-after" [class.on]="phase() === 'after'"
+                    (click)="setPhase('after')">{{ i18n.t('simulation.compare.after') }}</button>
+          </div>
+          <div class="sim-improvement" id="sim-improvement">
+            <span class="sim-improvement-arrow">▼</span>{{ improvementText() }}%
           </div>
         </div>
-      </div>
-    </div>
+      }
 
-    <!-- ── Метрики ── -->
-    <div class="col-12 col-xl-4">
-      <div class="card">
-        <div class="card-header fw-semibold">
-          {{ mode() === 'compare' ? i18n.t('simulation.metrics.compareTitle') : i18n.t('simulation.metrics.title') }}
-        </div>
-        <div class="card-body p-2">
-          @if (metrics(); as m) {
-            <table class="table table-sm mb-0" id="sim-metrics">
-              <thead>
-                <tr>
-                  @if (mode() === 'compare') {
-                    <th></th>
-                    <th class="text-end">{{ i18n.t('simulation.compare.before') }}</th>
-                    <th class="text-end">{{ i18n.t('simulation.compare.after') }}</th>
-                  }
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>{{ i18n.t('simulation.metrics.distance') }}</td>
-                  @if (mode() === 'compare') {
-                    <td class="text-end">{{ format(m.before.averageDistanceMeters) }} {{ i18n.t('simulation.unit.meters') }}</td>
-                    <td class="text-end fw-semibold">{{ format(m.after.averageDistanceMeters) }} {{ i18n.t('simulation.unit.meters') }}</td>
-                  } @else {
-                    <td class="text-end fw-semibold">{{ format(m.before.averageDistanceMeters) }} {{ i18n.t('simulation.unit.meters') }}</td>
-                  }
-                </tr>
-                <tr>
-                  <td>{{ i18n.t('simulation.metrics.time') }}</td>
-                  @if (mode() === 'compare') {
-                    <td class="text-end">{{ format(m.before.averagePickTimeSeconds) }} {{ i18n.t('simulation.unit.seconds') }}</td>
-                    <td class="text-end fw-semibold">{{ format(m.after.averagePickTimeSeconds) }} {{ i18n.t('simulation.unit.seconds') }}</td>
-                  } @else {
-                    <td class="text-end fw-semibold">{{ format(m.before.averagePickTimeSeconds) }} {{ i18n.t('simulation.unit.seconds') }}</td>
-                  }
-                </tr>
-                <tr>
-                  <td>{{ i18n.t('simulation.metrics.congestion') }}</td>
-                  @if (mode() === 'compare') {
-                    <td class="text-end">{{ format(m.before.congestionDelayPercent) }}%</td>
-                    <td class="text-end fw-semibold">{{ format(m.after.congestionDelayPercent) }}%</td>
-                  } @else {
-                    <td class="text-end fw-semibold">{{ format(m.before.congestionDelayPercent) }}%</td>
-                  }
-                </tr>
-                <tr>
-                  <td>{{ i18n.t('simulation.metrics.ordersPerHour') }}</td>
-                  @if (mode() === 'compare') {
-                    <td class="text-end">{{ format(m.before.ordersPerPickerHour) }}</td>
-                    <td class="text-end fw-semibold">{{ format(m.after.ordersPerPickerHour) }}</td>
-                  } @else {
-                    <td class="text-end fw-semibold">{{ format(m.before.ordersPerPickerHour) }}</td>
-                  }
-                </tr>
-                <tr>
-                  <td>{{ i18n.t('simulation.metrics.trips') }}</td>
-                  @if (mode() === 'compare') {
-                    <td class="text-end">{{ format(m.before.tripsPerOrder) }}</td>
-                    <td class="text-end fw-semibold">{{ format(m.after.tripsPerOrder) }}</td>
-                  } @else {
-                    <td class="text-end fw-semibold">{{ format(m.before.tripsPerOrder) }}</td>
-                  }
-                </tr>
-                <tr>
-                  <td>{{ i18n.t('simulation.metrics.completed') }}</td>
-                  @if (mode() === 'compare') {
-                    <td class="text-end">{{ m.before.completedOrders }}</td>
-                    <td class="text-end fw-semibold">{{ m.after.completedOrders }}</td>
-                  } @else {
-                    <td class="text-end fw-semibold">{{ m.before.completedOrders }}</td>
-                  }
-                </tr>
-              </tbody>
-            </table>
-          } @else {
-            <div class="text-body-secondary small">{{ i18n.t('simulation.status.empty') }}</div>
-          }
-        </div>
+      <div class="sim-stage" [class.edit-cursor]="editMode()">
+        <canvas #scene id="sim-scene" class="sim-canvas" (click)="onSceneClick($event)"></canvas>
+        @if (busy()) {
+          <div class="sim-loading" id="sim-loading">
+            <div class="sim-spinner"></div>
+            <div class="sim-loading-text">{{ i18n.t('simulation.status.busy') }}</div>
+          </div>
+        }
       </div>
 
-      <div class="card mt-3" id="sim-presets-info">
-        <div class="card-body p-3 small text-body-secondary">
-          {{ presetDescription() }}
-        </div>
+      <!-- ── Проигрыватель ── -->
+      <div class="sim-player">
+        <button type="button" class="sim-player-play" id="sim-play" (click)="togglePlay()"
+                [attr.aria-label]="playing() ? i18n.t('simulation.action.pause') : i18n.t('simulation.action.play')">
+          {{ playing() ? '❚❚' : '▶' }}
+        </button>
+        <input class="sim-scrubber" type="range" min="0" [max]="totalFrames() > 0 ? totalFrames() - 1 : 0"
+               [value]="frame()" (input)="seekTo(+$any($event.target).value)"
+               [attr.aria-label]="i18n.t('simulation.control.timeline')" />
+        <span class="sim-player-time">{{ i18n.t('simulation.control.speed') }} ×{{ speed() }}</span>
+        <input class="sim-speed" type="range" min="1" max="60" [value]="speed()"
+               (input)="speed.set(+$any($event.target).value)" [attr.aria-label]="i18n.t('simulation.control.speed')" />
       </div>
-    </div>
+
+      <!-- ── Легенда ── -->
+      <div class="sim-legend" id="sim-legend">
+        <span class="sim-legend-item"><i class="sim-swatch" style="background:#f59e0b"></i>{{ i18n.t('simulation.legend.dry') }}</span>
+        <span class="sim-legend-item"><i class="sim-swatch" style="background:#3b82f6"></i>{{ i18n.t('simulation.legend.cool') }}</span>
+        <span class="sim-legend-item"><i class="sim-swatch" style="background:#06b6d4"></i>{{ i18n.t('simulation.legend.frozen') }}</span>
+        <span class="sim-legend-item"><i class="sim-swatch sim-swatch-block"></i>{{ i18n.t('simulation.legend.wall') }}</span>
+        <span class="sim-legend-item"><i class="sim-swatch sim-swatch-round" style="background:#22c55e"></i>{{ i18n.t('simulation.legend.walking') }}</span>
+        <span class="sim-legend-item"><i class="sim-swatch sim-swatch-round" style="background:#eab308"></i>{{ i18n.t('simulation.legend.picking') }}</span>
+        <span class="sim-legend-item"><i class="sim-swatch sim-swatch-round" style="background:#a855f7"></i>{{ i18n.t('simulation.legend.packingActivity') }}</span>
+        <span class="sim-legend-item"><i class="sim-swatch sim-swatch-round" style="background:#9ca3af"></i>{{ i18n.t('simulation.legend.idle') }}</span>
+      </div>
+    </main>
+
+    <!-- ── Дашборд метрик ── -->
+    <aside class="sim-metrics-wrap">
+      <h2 class="sim-metrics-title">
+        {{ mode() === 'compare' ? i18n.t('simulation.metrics.compareTitle') : i18n.t('simulation.metrics.title') }}
+      </h2>
+
+      @if (metrics(); as m) {
+        <div class="sim-cards" id="sim-metrics">
+          <div class="sim-card sim-card-hero">
+            <div class="sim-card-label">{{ i18n.t('simulation.metrics.distance') }}</div>
+            @if (mode() === 'compare') {
+              <div class="sim-card-compare">
+                <span class="sim-card-old">{{ format(m.before.averageDistanceMeters) }}</span>
+                <span class="sim-card-arrow">→</span>
+                <span class="sim-card-value">{{ format(m.after.averageDistanceMeters) }}</span>
+              </div>
+            } @else {
+              <div class="sim-card-value">{{ format(m.before.averageDistanceMeters) }}</div>
+            }
+            <div class="sim-card-unit">{{ i18n.t('simulation.unit.meters') }} / {{ i18n.t('simulation.unit.order') }}</div>
+          </div>
+
+          <div class="sim-card">
+            <div class="sim-card-label">{{ i18n.t('simulation.metrics.congestion') }}</div>
+            @if (mode() === 'compare') {
+              <div class="sim-card-compare">
+                <span class="sim-card-old">{{ format(m.before.congestionDelayPercent) }}%</span>
+                <span class="sim-card-arrow">→</span>
+                <span class="sim-card-value">{{ format(m.after.congestionDelayPercent) }}%</span>
+              </div>
+            } @else {
+              <div class="sim-card-value">{{ format(m.before.congestionDelayPercent) }}%</div>
+            }
+          </div>
+
+          <div class="sim-card">
+            <div class="sim-card-label">{{ i18n.t('simulation.metrics.ordersPerHour') }}</div>
+            @if (mode() === 'compare') {
+              <div class="sim-card-compare">
+                <span class="sim-card-old">{{ format(m.before.ordersPerPickerHour) }}</span>
+                <span class="sim-card-arrow">→</span>
+                <span class="sim-card-value">{{ format(m.after.ordersPerPickerHour) }}</span>
+              </div>
+            } @else {
+              <div class="sim-card-value">{{ format(m.before.ordersPerPickerHour) }}</div>
+            }
+          </div>
+
+          <div class="sim-card">
+            <div class="sim-card-label">{{ i18n.t('simulation.metrics.time') }}</div>
+            @if (mode() === 'compare') {
+              <div class="sim-card-compare">
+                <span class="sim-card-old">{{ format(m.before.averagePickTimeSeconds) }}</span>
+                <span class="sim-card-arrow">→</span>
+                <span class="sim-card-value">{{ format(m.after.averagePickTimeSeconds) }}</span>
+              </div>
+            } @else {
+              <div class="sim-card-value">{{ format(m.before.averagePickTimeSeconds) }}</div>
+            }
+            <div class="sim-card-unit">{{ i18n.t('simulation.unit.seconds') }}</div>
+          </div>
+
+          <div class="sim-card">
+            <div class="sim-card-label">{{ i18n.t('simulation.metrics.completed') }}</div>
+            <div class="sim-card-value">{{ m.before.completedOrders }}<span class="sim-card-dim"> / {{ i18n.t('simulation.unit.orders') }}</span></div>
+          </div>
+        </div>
+      } @else {
+        <div class="sim-empty">{{ i18n.t('simulation.status.empty') }}</div>
+      }
+
+      <div class="sim-preset-info" id="sim-presets-info">{{ presetDescription() }}</div>
+    </aside>
   </div>
 </div>

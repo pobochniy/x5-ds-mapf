@@ -1,32 +1,58 @@
 {
   "title": "Darkstore digital twin",
-  "subtitle": "Express-order picking simulation: pickers, congestion in narrow aisles, temperature zones — and one-click layout optimization",
+  "subtitle": "Simulation of express order picking: pickers, congestion in narrow aisles, temperature zones — and planogram optimization in one click",
+  "hero": {
+    "eyebrow": "Darkstore · MAPF · re-slotting",
+    "title": "Darkstore digital twin",
+    "tagline": "Simulate a picker shift, find where the store loses kilometres, and fix the planogram in one click. The metrics are honest: both phases are a full simulation on one order stream.",
+    "showcase": "Show demo"
+  },
+  "showcase": {
+    "stepOf": "{n} of {total}",
+    "step0": "This is a darkstore. The shift is running: pickers collect orders via terminal — watch them move between shelves.",
+    "step1": "The heatmap is the shift traffic. The redder the cell, the more congestion: pickers collide in narrow aisles.",
+    "step2": "Rush hour: orders arrive three times more often. Without optimization the store starts to jam — watch congestion and travel.",
+    "step3": "Optimizing the planogram: hits closer to packing, heavy items within reach, frequent pairs on adjacent shelves.",
+    "step4": "Done. Before/After: shorter travel, less congestion, higher throughput. Both phases — an honest simulation on one order stream.",
+    "skip": "Skip",
+    "next": "Next",
+    "done": "Finish"
+  },
   "control": {
+    "scenario": "Shift scenario",
     "preset": "Preset",
     "pickers": "Pickers",
     "orders": "Orders",
+    "orderType": "Basket type",
+    "orderAuto": "Auto",
+    "orderExpress": "Express",
+    "orderMix": "Mix",
+    "orderStockup": "Stockup",
     "seed": "Seed",
     "speed": "Speed",
-    "rush": "Rush hour"
+    "rush": "Rush hour ×3",
+    "layers": "Scene layers",
+    "timeline": "Shift timeline"
   },
   "action": {
     "run": "Run shift",
     "rushRun": "Rush hour ×3",
     "play": "Play",
     "pause": "Pause",
-    "optimize": "Optimize layout"
+    "optimize": "Optimize planogram"
   },
   "view": {
     "heatmap": "Heatmap",
-    "trails": "Trails",
-    "edit": "Editor"
+    "trails": "Picker trails",
+    "edit": "Store constructor"
   },
   "edit": {
+    "toolLabel": "Tool",
     "tool": {
       "shelf": "Shelf",
       "packing": "Packing"
     },
-    "hint": "Click the scene: place or remove a 2×2 shelf, or move the packing zone. “Run shift” re-computes with your layout",
+    "hint": "Click the scene to place or remove a 2×2 shelf, or move the packing station. \"Run shift\" recomputes the scene with your layout",
     "reset": "Reset edits"
   },
   "status": {
@@ -37,27 +63,30 @@
     "view": "View:",
     "before": "Before",
     "after": "After",
-    "improvement": "distance −{percent}%"
+    "improvement": "travel −{percent}%"
   },
   "metrics": {
     "title": "Shift metrics",
     "compareTitle": "Before and after optimization",
-    "distance": "Distance per order",
+    "distance": "Travel per order",
     "time": "Pick time",
     "congestion": "Congestion",
-    "ordersPerHour": "Orders/h per picker",
+    "ordersPerHour": "Orders/hour per picker",
     "trips": "Trips per order",
     "completed": "Orders completed"
   },
   "unit": {
     "meters": "m",
-    "seconds": "s"
+    "seconds": "s",
+    "order": "order",
+    "orders": "orders"
   },
   "legend": {
     "dry": "Dry zone",
-    "cool": "Cooling",
+    "cool": "Chilled",
     "frozen": "Frozen",
     "packing": "Packing",
+    "wall": "Walls & columns",
     "walking": "Walking",
     "picking": "Picking",
     "packingActivity": "Packing",

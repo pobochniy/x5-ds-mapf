@@ -134,6 +134,21 @@ export class SimulationComponent implements OnInit, OnDestroy {
     return run == null ? null : { before: run.metrics, after: run.metrics, improvement: 0 };
   });
 
+  /** Всего кадров в текущей сцене — для скраббера проигрывателя */
+  protected readonly totalFrames = computed(() => this.scene()?.trace.length ?? 0);
+
+  /** Подпись текущего шага витрины: ключи только литералы (типы i18n) */
+  protected showcaseCaption(): string {
+    switch (this.showcaseStep()) {
+      case 0: return this.i18n.t('simulation.showcase.step0');
+      case 1: return this.i18n.t('simulation.showcase.step1');
+      case 2: return this.i18n.t('simulation.showcase.step2');
+      case 3: return this.i18n.t('simulation.showcase.step3');
+      case 4: return this.i18n.t('simulation.showcase.step4');
+      default: return '';
+    }
+  }
+
   constructor() {
     // перерисовка на кадре и настройках; цикл проигрывателя рисует сама
     effect(() => {
@@ -239,10 +254,80 @@ export class SimulationComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Перемотка треда скраббером проигрывателя */
+  seekTo(frame: number): void {
+    const trace = this.scene()?.trace ?? [];
+    if (trace.length === 0) return;
+    this.frame.set(Math.max(0, Math.min(Math.round(frame), trace.length - 1)));
+  }
+
   /** Вернуть чистую топологию пресета — правки конструктора сбрасываются */
   resetTopology(): void {
     this.editedTopology = null;
     this.topologyDirty.set(false);
+  }
+
+  // ── Витрина: сценарий для жюри ──
+
+  /** Шаг витрины: null — выключена, 0..4 — пять шагов истории */
+  readonly showcaseStep = signal<number | null>(null);
+
+  /** Тип корзин выбран вручную; null — «авто» (доля по пресету) */
+  readonly orderProfile = signal<number | null>(null);
+
+  private static readonly ShowcaseSteps = 5;
+
+  /** Запустить витрину: чистая смена, тепловая карта, первый шаг истории */
+  async startShowcase(): Promise<void> {
+    this.showcaseStep.set(null);
+    this.rushHour.set(false);
+    this.orderProfile.set(null);
+    this.stockupShare.set(-1);
+    this.optimizeResult.set(null);
+    this.mode.set('run');
+    this.phase.set('before');
+    this.showHeatmap.set(true);
+    this.showTrails.set(true);
+    await this.runShift();
+    this.showcaseStep.set(0);
+  }
+
+  /** Следующий шаг витрины; действия шагов — час пик и оптимизация */
+  async nextShowcaseStep(): Promise<void> {
+    const step = this.showcaseStep();
+    if (step == null) return;
+
+    if (step + 1 >= SimulationComponent.ShowcaseSteps) {
+      this.showcaseStep.set(null);
+      return;
+    }
+
+    const next = step + 1;
+    this.showcaseStep.set(next);
+
+    switch (next) {
+      case 2:
+        // час пик ×3: тот же зал, но заказы сыплются втрое чаще
+        this.rushHour.set(true);
+        await this.runShift();
+        break;
+      case 3:
+        // оптимизатор переставляет товары — «До/После» на том же потоке
+        await this.optimizeLayout();
+        break;
+      default:
+        break;
+    }
+  }
+
+  skipShowcase(): void {
+    this.showcaseStep.set(null);
+  }
+
+  /** Выбрать тип корзин вручную: -1 — авто (пресет), 0 / 0.35 / 1 — экспресс / микс / впрок */
+  setOrderProfile(share: number): void {
+    this.orderProfile.set(share);
+    this.stockupShare.set(share);
   }
 
   // ── Для шаблона ──
@@ -420,7 +505,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
 
     ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
     ctx.clearRect(0, 0, width, height);
-    ctx.fillStyle = '#fdfdfd';
+
+    // тёмная сцена «консоли»: пол — тёмный сланец
+    ctx.fillStyle = '#0d1420';
     ctx.fillRect(0, 0, width, height);
 
     this.drawGrid(ctx, scene, cell, width, height);
@@ -437,7 +524,7 @@ export class SimulationComponent implements OnInit, OnDestroy {
   private drawGrid(
     ctx: CanvasRenderingContext2D, scene: SceneData, cell: number, width: number, height: number
   ): void {
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.05)';
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = 0; x <= scene.topology.width; x += 2) {
@@ -464,7 +551,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
       for (let y = 0; y < scene.heatmap[x].length; y++) {
         const value = scene.heatmap[x][y];
         if (value === 0) continue;
-        ctx.fillStyle = `rgba(239, 68, 68, ${0.5 * value / max})`;
+        // тёплое свечение затора: от янтарного к красному по мере проходов
+        const t = value / max;
+        ctx.fillStyle = `rgba(${Math.round(239 + 16 * t)}, ${Math.round(109 - 60 * t)}, 68, ${0.16 + 0.5 * t})`;
         ctx.fillRect(x * cell, y * cell, cell, cell);
       }
     }
@@ -472,19 +561,30 @@ export class SimulationComponent implements OnInit, OnDestroy {
 
   private drawShelves(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
     for (const shelf of scene.topology.shelves) {
+      const x = shelf.x * cell;
+      const y = shelf.y * cell;
+      const w = shelf.widthCells * cell;
+      const h = shelf.heightCells * cell;
+
       ctx.fillStyle = ZONE_COLORS[shelf.zone] ?? ZONE_COLORS[0];
+      ctx.fillRect(x, y, w, h);
+
+      // верхняя кромка яруса — стеллаж читается объёмом
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillRect(x, y, w, Math.max(1, h * 0.14));
       ctx.strokeStyle = ZONE_BORDERS[shelf.zone] ?? ZONE_BORDERS[0];
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(shelf.x * cell, shelf.y * cell, shelf.widthCells * cell, shelf.heightCells * cell);
-      ctx.strokeRect(shelf.x * cell, shelf.y * cell, shelf.widthCells * cell, shelf.heightCells * cell);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
     }
   }
 
   /** Стены, колонны и вырезы — непроходимые клетки помещения */
   private drawBlocks(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
-    ctx.fillStyle = '#1f2937';
     for (const block of scene.topology.blocks) {
+      ctx.fillStyle = '#3c4a63';
       ctx.fillRect(block.x * cell, block.y * cell, cell, cell);
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.fillRect(block.x * cell, block.y * cell, cell, Math.max(1, cell * 0.12));
     }
   }
 
@@ -507,9 +607,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
 
   private drawPacking(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
     for (const station of scene.topology.packingCells) {
-      ctx.fillStyle = '#374151';
+      ctx.fillStyle = '#8b9bb4';
       ctx.fillRect(station.x * cell - cell * 0.2, station.y * cell - cell * 0.2, cell * 1.4, cell * 1.4);
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#0d1420';
       ctx.font = `${Math.max(10, cell * 0.9)}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -524,7 +624,7 @@ export class SimulationComponent implements OnInit, OnDestroy {
     const current = Math.min(Math.floor(this.frame()), trace.length - 1);
     const from = Math.max(0, current - TRAIL_FRAMES);
 
-    ctx.strokeStyle = 'rgba(59, 130, 246, 0.35)';
+    ctx.strokeStyle = 'rgba(34, 211, 238, 0.4)';
     ctx.lineWidth = Math.max(1.5, cell * 0.12);
     for (let picker = 0; picker < trace[current].pickers.length; picker++) {
       ctx.beginPath();
@@ -551,11 +651,21 @@ export class SimulationComponent implements OnInit, OnDestroy {
     const radius = Math.max(4, cell * 0.38);
 
     for (const frame of trace[current].pickers) {
+      const cx = (frame.x + 0.5) * cell;
+      const cy = (frame.y + 0.5) * cell;
+      const color = ACTIVITY_COLORS[frame.activity] ?? ACTIVITY_COLORS[0];
+
+      // мягкое свечение пикера — на тёмном полу читается силуэт
       ctx.beginPath();
-      ctx.arc((frame.x + 0.5) * cell, (frame.y + 0.5) * cell, radius, 0, Math.PI * 2);
-      ctx.fillStyle = ACTIVITY_COLORS[frame.activity] ?? ACTIVITY_COLORS[0];
+      ctx.arc(cx, cy, radius * 1.7, 0, Math.PI * 2);
+      ctx.fillStyle = `${color}33`;
       ctx.fill();
-      ctx.strokeStyle = '#ffffff';
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(13, 20, 32, 0.9)';
       ctx.lineWidth = 1.5;
       ctx.stroke();
     }
