@@ -156,6 +156,25 @@ describe('SimulationComponent', () => {
     expect(el.querySelector('#sim-edit-reset')).toBeNull();
   });
 
+  it('should switch the view mode and drop to 2D for the constructor', async () => {
+    await render();
+
+    el.querySelector<HTMLButtonElement>('#sim-view-2d')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['viewMode']()).toBe('2d');
+
+    el.querySelector<HTMLButtonElement>('#sim-view-3d')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance['viewMode']()).toBe('3d');
+
+    // конструктор правит 2D-сцену — включение переводит вид в 2D
+    const edit = el.querySelector<HTMLInputElement>('#sim-edit')!;
+    edit.checked = true;
+    edit.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance['viewMode']()).toBe('2d');
+  });
+
   it('should warn when the server refuses the run', async () => {
     await render(a => a.run.mockRejectedValue(
       serverRefusal(400, 'Топология не прошла проверку', 'simulation.error.invalidTopology')));

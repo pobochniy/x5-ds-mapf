@@ -91,13 +91,21 @@
 
 /* сцена */
 .sim-stage-wrap { min-width: 0; }
+.sim-stage-bar { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; justify-content: space-between; margin-bottom: 0.6rem; }
+.sim-view-toggle { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 11px; background: rgba(2, 6, 16, 0.6); border: 1px solid var(--sim-line); }
+.sim-view-toggle button { padding: 0.35rem 0.85rem; font-size: 0.82rem; font-weight: 700; color: var(--sim-dim); border: 0; border-radius: 8px; background: transparent; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.sim-view-toggle button.on { color: #062a33; background: var(--sim-accent); }
+.sim-stage-hint { font-size: 0.76rem; color: var(--sim-dim); }
+.sim-3d-host { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sim-3d-host canvas { display: block; }
+.sim-hidden { display: none; }
 .sim-compare { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; padding: 0.6rem 0.9rem; border: 1px solid var(--sim-line); border-radius: var(--sim-r); background: var(--sim-panel); }
 .sim-compare-toggle { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 11px; background: rgba(2, 6, 16, 0.6); }
 .sim-compare-toggle button { padding: 0.4rem 0.9rem; font-size: 0.85rem; font-weight: 700; color: var(--sim-dim); border: 0; border-radius: 8px; background: transparent; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .sim-compare-toggle button.on { color: #062a33; background: var(--sim-accent); }
 .sim-improvement { display: inline-flex; gap: 0.3rem; align-items: center; padding: 0.35rem 0.8rem; font-size: 1.15rem; font-weight: 800; color: #04291a; border-radius: 999px; background: linear-gradient(180deg, #6ee7b7, var(--sim-good)); box-shadow: 0 4px 16px rgba(52, 211, 153, 0.35); }
 .sim-improvement-arrow { font-size: 0.85em; }
-.sim-stage { position: relative; overflow: hidden; border: 1px solid var(--sim-line); border-radius: var(--sim-r); background: #0d1420; box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45); }
+.sim-stage { position: relative; overflow: hidden; min-height: clamp(420px, 58vh, 720px); border: 1px solid var(--sim-line); border-radius: var(--sim-r); background: #0d1420; box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.45); }
 .sim-canvas { display: block; width: 100%; }
 .sim-stage.edit-cursor .sim-canvas { cursor: crosshair; }
 .sim-loading { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 0.8rem; align-items: center; justify-content: center; background: rgba(10, 15, 26, 0.72); backdrop-filter: blur(2px); }

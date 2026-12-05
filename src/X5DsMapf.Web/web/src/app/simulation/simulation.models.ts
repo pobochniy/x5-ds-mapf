@@ -28,3 +28,10 @@ export type SimulationOptimizeResponseModel = ApiSchema<'SimulationOptimizeRespo
 
 /** Метрики смены (спец. simulation, 5) */
 export type SimulationMetricsModel = ApiSchema<'SimulationMetricsDto'>;
+
+/** Что рисует сцена: топология, тред прогона и тепловая карта (2D и 3D делят её) */
+export interface SceneData {
+  topology: TopologyModel;
+  trace: SimulationTickModel[];
+  heatmap: number[][];
+}

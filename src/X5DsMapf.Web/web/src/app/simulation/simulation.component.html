@@ -144,6 +144,18 @@
 
     <!-- ── Сцена ── -->
     <main class="sim-stage-wrap">
+      <div class="sim-stage-bar">
+        <div class="sim-view-toggle" role="group" [attr.aria-label]="i18n.t('simulation.view.mode')">
+          <button type="button" id="sim-view-3d" [class.on]="viewMode() === '3d'"
+                  (click)="viewMode.set('3d')">{{ i18n.t('simulation.view.mode3d') }}</button>
+          <button type="button" id="sim-view-2d" [class.on]="viewMode() === '2d'"
+                  (click)="viewMode.set('2d')">{{ i18n.t('simulation.view.mode2d') }}</button>
+        </div>
+        <span class="sim-stage-hint">
+          {{ viewMode() === '3d' ? i18n.t('simulation.view.hint3d') : i18n.t('simulation.view.hint2d') }}
+        </span>
+      </div>
+
       @if (mode() === 'compare' && optimizeResult() != null) {
         <div class="sim-compare" id="sim-compare">
           <div class="sim-compare-toggle" role="group">
@@ -158,9 +170,13 @@
         </div>
       }
 
-      <div class="sim-stage" [class.edit-cursor]="editMode()">
-        <canvas #scene id="sim-scene" class="sim-canvas" (click)="onSceneClick($event)"></canvas>
-        @if (busy()) {
+      <div class="sim-stage" [class.edit-cursor]="editMode() && viewMode() === '2d'">
+        <div #threeHost id="sim-3d" class="sim-3d-host"
+             [class.sim-hidden]="viewMode() !== '3d' || threeState() === 'failed'"></div>
+        <canvas #scene id="sim-scene" class="sim-canvas"
+                [class.sim-hidden]="viewMode() === '3d' && threeState() !== 'failed'"
+                (click)="onSceneClick($event)"></canvas>
+        @if (busy() || threeState() === 'loading') {
           <div class="sim-loading" id="sim-loading">
             <div class="sim-spinner"></div>
             <div class="sim-loading-text">{{ i18n.t('simulation.status.busy') }}</div>

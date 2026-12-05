@@ -77,5 +77,10 @@ export default {
   "simulation.unit.seconds": "s",
   "simulation.view.edit": "Store constructor",
   "simulation.view.heatmap": "Heatmap",
+  "simulation.view.hint2d": "Top-down view: traffic heatmap and picker trails",
+  "simulation.view.hint3d": "3D store on Three.js: drag to rotate, scroll to zoom",
+  "simulation.view.mode": "View mode",
+  "simulation.view.mode2d": "2D",
+  "simulation.view.mode3d": "3D",
   "simulation.view.trails": "Picker trails",
 } as const;

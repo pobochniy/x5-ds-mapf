@@ -77,5 +77,10 @@ export default {
   "simulation.unit.seconds": "с",
   "simulation.view.edit": "Конструктор зала",
   "simulation.view.heatmap": "Тепловая карта",
+  "simulation.view.hint2d": "Вид сверху: тепловая карта трафика и тропы пикеров",
+  "simulation.view.hint3d": "Зал на Three.js: вращай мышью, масштабируй колесом",
+  "simulation.view.mode": "Режим просмотра",
+  "simulation.view.mode2d": "2D",
+  "simulation.view.mode3d": "3D",
   "simulation.view.trails": "Тропы пикеров",
 } as const;

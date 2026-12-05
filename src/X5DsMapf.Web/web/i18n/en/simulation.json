@@ -42,6 +42,11 @@
     "optimize": "Optimize planogram"
   },
   "view": {
+    "mode": "View mode",
+    "mode3d": "3D",
+    "mode2d": "2D",
+    "hint3d": "3D store on Three.js: drag to rotate, scroll to zoom",
+    "hint2d": "Top-down view: traffic heatmap and picker trails",
     "heatmap": "Heatmap",
     "trails": "Picker trails",
     "edit": "Store constructor"

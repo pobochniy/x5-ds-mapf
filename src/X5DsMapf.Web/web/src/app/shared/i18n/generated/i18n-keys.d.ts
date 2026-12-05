@@ -421,6 +421,11 @@ export type I18nKey =
   | "simulation.unit.seconds"
   | "simulation.view.edit"
   | "simulation.view.heatmap"
+  | "simulation.view.hint2d"
+  | "simulation.view.hint3d"
+  | "simulation.view.mode"
+  | "simulation.view.mode2d"
+  | "simulation.view.mode3d"
   | "simulation.view.trails"
   | "workspace.error.cannotRemoveSelf"
   | "workspace.error.createFailed"
@@ -975,6 +980,11 @@ export interface ScopeKeys {
       | "simulation.unit.seconds"
       | "simulation.view.edit"
       | "simulation.view.heatmap"
+      | "simulation.view.hint2d"
+      | "simulation.view.hint3d"
+      | "simulation.view.mode"
+      | "simulation.view.mode2d"
+      | "simulation.view.mode3d"
       | "simulation.view.trails";
     plural:
       never;

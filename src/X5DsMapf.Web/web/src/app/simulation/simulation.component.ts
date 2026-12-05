@@ -4,7 +4,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { SimulationApiService } from './simulation-api.service';
 import {
-  SimulationMetricsModel, SimulationOptimizeResponseModel, SimulationPresetModel,
+  SceneData, SimulationMetricsModel, SimulationOptimizeResponseModel, SimulationPresetModel,
   SimulationRunRequestModel, SimulationRunResponseModel, SimulationTickModel, TopologyModel
 } from './simulation.models';
 import { injectI18n } from '../shared/i18n/inject-i18n';
@@ -12,13 +12,7 @@ import { formatNumber } from '../shared/i18n/format.util';
 import { SIMULATION_SCOPES } from './simulation.scopes';
 import { AlertsService } from '../shared/alerts/alerts.service';
 import { serverErrorMessage } from '../shared/core/server-error.util';
-
-/** Что рисует сцена: топология, тред прогона и тепловая карта */
-interface SceneData {
-  topology: TopologyModel;
-  trace: SimulationTickModel[];
-  heatmap: number[][];
-}
+import type { DarkstoreScene3D } from './simulation-3d';
 
 /** Метрики для дашборда: «До/После» в сравнении, иначе метрики прогона */
 interface MetricsView {
@@ -61,6 +55,19 @@ export class SimulationComponent implements OnInit, OnDestroy {
   private readonly alerts = inject(AlertsService);
 
   private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('scene');
+  private readonly threeHost = viewChild<ElementRef<HTMLDivElement>>('threeHost');
+
+  // ── Вид: 2D-сцена или 3D-зал на Three.js ──
+
+  /** 3D — витрина по умолчанию; 2D — запасной вид и режим конструктора */
+  readonly viewMode = signal<'2d' | '3d'>('3d');
+
+  /** Состояние 3D-сцены: idle — не запускалась, loading, ready, failed — WebGL нет, живём на 2D */
+  readonly threeState = signal<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+
+  private three: DarkstoreScene3D | null = null;
+  private threeLoading = false;
+  private destroyed = false;
 
   // ── Настройки смены ──
 
@@ -150,7 +157,7 @@ export class SimulationComponent implements OnInit, OnDestroy {
   }
 
   constructor() {
-    // перерисовка на кадре и настройках; цикл проигрывателя рисует сама
+    // перерисовка 2D-сцены на кадре и настройках; цикл проигрывателя рисует сама
     effect(() => {
       this.frame();
       this.scene();
@@ -159,6 +166,71 @@ export class SimulationComponent implements OnInit, OnDestroy {
       this.editMode();
       this.draw();
     });
+
+    // 3D: жизненный цикл сцены — запуск по переходу в режим, стоп в 2D
+    effect(() => {
+      const mode = this.viewMode();
+      const state = this.threeState();
+      if (mode !== '3d') {
+        this.three?.stop();
+        return;
+      }
+
+      if (state === 'idle') {
+        void this.ensureThree();
+      } else if (state === 'ready') {
+        this.three?.start();
+      }
+    });
+
+    // 3D: данные сцены (смена фазы «До/После», пресета, правки конструктора)
+    effect(() => {
+      const scene = this.scene();
+      if (scene != null && this.three != null) this.three.setData(scene);
+    });
+
+    // 3D: кадр проигрывателя — пикеры едут по треду
+    effect(() => {
+      const frame = this.frame();
+      this.three?.setFrame(frame);
+    });
+
+    // конструктор правит топологию кликами по 2D-сцене — в 3D он не работает
+    effect(() => {
+      if (this.editMode()) this.viewMode.set('2d');
+    });
+  }
+
+  /**
+   * Ленивая инициализация 3D-сцены: three.js грузится `import()` (в initial не
+   * попадает), сцена создаётся в контейнере-хосте. В jsdom контейнер без размера —
+   * сцена не стартует, раздел остаётся на 2D; нет WebGL — fallback на 2D
+   */
+  private async ensureThree(): Promise<void> {
+    if (this.three != null || this.threeLoading || this.threeState() !== 'idle' || this.destroyed) return;
+
+    const host = this.threeHost()?.nativeElement;
+    if (host == null || host.clientWidth === 0) return;
+
+    this.threeLoading = true;
+    this.threeState.set('loading');
+    try {
+      const { DarkstoreScene3D } = await import('./simulation-3d');
+      if (this.destroyed) return;
+
+      this.three = new DarkstoreScene3D(host);
+      this.threeState.set('ready');
+
+      const scene = this.scene();
+      if (scene != null) this.three.setData(scene);
+      this.three.setFrame(this.frame());
+      if (this.viewMode() === '3d') this.three.start();
+    } catch {
+      this.three = null;
+      this.threeState.set('failed');
+    } finally {
+      this.threeLoading = false;
+    }
   }
 
   async ngOnInit(): Promise<void> {
@@ -172,7 +244,10 @@ export class SimulationComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.stopAnimation();
+    this.three?.dispose();
+    this.three = null;
   }
 
   // ── Команды ──
@@ -486,6 +561,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
   // ── Отрисовка ──
 
   private draw(): void {
+    // в 3D-режиме canvas скрыт — 2D-отрисовка не нужна
+    if (this.viewMode() === '3d' && this.threeState() === 'ready') return;
+
     const canvas = this.canvas()?.nativeElement;
     const scene = this.scene();
     if (canvas == null || scene == null) return;
