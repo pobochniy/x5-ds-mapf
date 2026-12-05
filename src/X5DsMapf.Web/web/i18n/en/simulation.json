@@ -19,7 +19,7 @@
     "done": "Finish"
   },
   "control": {
-    "scenario": "Shift scenario",
+    "scenario": "Run parameters",
     "preset": "Preset",
     "pickers": "Pickers",
     "orders": "Orders",
@@ -146,5 +146,14 @@
     "items": "Items",
     "distance": "Travel",
     "time": "Time"
+  },
+  "help": {
+    "pickers": "Pickers on shift. Express darkstore: usually 4–8, large hub: 8–12. More pickers — faster picking, but more congestion in narrow aisles.",
+    "orders": "Orders in the shift. More orders — higher store load and more congestion. Typical run: 40–120 orders.",
+    "orderType": "Express — small baskets (5–12 items, 15–30 min delivery). Stockup — large orders (20–45 items, up to 27 kg). Mix — both. Auto — share by preset.",
+    "rush": "Rush hour: order flow three times denser — stress test at peak. Affects congestion and travel; turn on to see degradation without optimization.",
+    "seed": "Generator seed: same seed — same order stream. Needed for fair Before/After comparison (both phases on one stream). Change it or press 🎲 for a different stream.",
+    "shift": "The shift runs until all orders are picked; simulation time is accelerated. Limit — 6 simulated hours. A real darkstore shift is 8–12 hours.",
+    "randomSeed": "Random seed"
   }
 }

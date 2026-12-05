@@ -206,3 +206,35 @@ input[type='range']::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 .sim-route-sku { flex: 1; }
 .sim-route-cell { flex: none; font-size: 0.7rem; color: var(--sim-dim); font-variant-numeric: tabular-nums; }
 .sim-route-seg { flex: none; font-size: 0.7rem; color: var(--sim-good); font-variant-numeric: tabular-nums; }
+
+/* ── Тултип-помощь (? в кружке): что за параметр, типичные значения, на что влияет ── */
+
+.sim-help { position: relative; display: inline-flex; vertical-align: middle; }
+.sim-help-btn {
+  width: 1.05rem; height: 1.05rem; padding: 0; margin-left: 0.3rem;
+  font-size: 0.68rem; font-weight: 700; line-height: 1;
+  color: var(--sim-dim); background: transparent;
+  border: 1px solid var(--sim-line); border-radius: 50%;
+  cursor: help; transition: color 0.15s, border-color 0.15s;
+}
+.sim-help-btn:hover, .sim-help-btn:focus { color: var(--sim-accent); border-color: var(--sim-accent); outline: none; }
+.sim-help-tip {
+  display: none; position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%);
+  z-index: 60; width: max-content; max-width: 250px; padding: 0.55rem 0.7rem;
+  font-size: 0.76rem; font-weight: 400; line-height: 1.45; text-align: left; white-space: normal;
+  color: var(--sim-ink); background: #131c2e;
+  border: 1px solid var(--sim-line); border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+}
+.sim-help-tip::after {
+  content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+  border: 6px solid transparent; border-top-color: #131c2e;
+}
+.sim-help:hover .sim-help-tip,
+.sim-help:focus-within .sim-help-tip { display: block; }
+
+/* ── Строка семени с кнопкой 🎲 ── */
+
+.sim-seed-row { display: flex; gap: 0.4rem; align-items: stretch; }
+.sim-seed-row .sim-input { flex: 1; min-width: 0; }
+.sim-seed-dice { flex: none; padding: 0.35rem 0.6rem; font-size: 1rem; line-height: 1; }

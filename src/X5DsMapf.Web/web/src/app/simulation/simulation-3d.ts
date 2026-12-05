@@ -406,11 +406,14 @@ export class DarkstoreScene3D {
     const trace = this.data?.trace ?? [];
     if (trace.length === 0) return;
 
-    const tick0 = Math.min(Math.floor(this.frame), trace.length - 1);
+    // frame приходит из компонента и может быть нечисловым/отрицательным —
+    //clamp в валидный диапазон, иначе trace[-1]/trace[NaN] роняет рендер-цикл
+    const frame = Number.isFinite(this.frame) ? Math.max(0, this.frame) : 0;
+    const tick0 = Math.min(Math.floor(frame), trace.length - 1);
     const tick1 = Math.min(tick0 + 1, trace.length - 1);
-    const frac = Math.min(1, Math.max(0, this.frame - tick0));
-    const from = trace[tick0].pickers;
-    const to = trace[tick1].pickers;
+    const frac = Math.min(1, Math.max(0, frame - tick0));
+    const from = trace[tick0]?.pickers ?? [];
+    const to = trace[tick1]?.pickers ?? [];
 
     for (let i = 0; i < this.pickerVisuals.length; i++) {
       const visual = this.pickerVisuals[i];

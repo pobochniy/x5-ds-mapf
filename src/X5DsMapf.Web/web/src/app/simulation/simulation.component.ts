@@ -404,9 +404,12 @@ export class SimulationComponent implements OnInit, OnDestroy {
   // помечают параметры устаревшими: пересчёт — по кнопке, без рерана на каждый
   // клик по стрелке number-инпута
 
-  /** Смена пресета: другой зал — карта обязана перестроиться */
+  /** Смена пресета: другой зал — карта обязана перестроиться; правки конструктора
+   *  сброшены (иначе старая кастомная топология перебила бы новый пресет) */
   async onPresetChange(id: string): Promise<void> {
     this.presetId.set(id);
+    this.editedTopology = null;
+    this.topologyDirty.set(false);
     await this.applyScenarioChange();
   }
 
@@ -428,6 +431,12 @@ export class SimulationComponent implements OnInit, OnDestroy {
     this.paramsDirty.set(true);
   }
 
+  /** 🎲: новое семя — другой поток заказов, пересчёт сразу (жалоба «всегда одно и то же видео») */
+  randomizeSeed(): void {
+    this.seed.set(1 + Math.floor(Math.random() * 99_999));
+    void this.applyScenarioChange();
+  }
+
   async runRushHour(): Promise<void> {
     this.rushHour.set(true);
     await this.runShift();
@@ -445,6 +454,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
       this.optimizeResult.set(result);
       this.mode.set('compare');
       this.phase.set('after');
+      // эффект оптимизации должен быть виден сразу: открываем «Обзор» с разбором
+      // «как получен результат» и дельтами метрик До/После
+      this.panelTab.set('overview');
       this.frame.set(0);
       this.playing.set(true);
       this.startAnimation();
@@ -613,12 +625,14 @@ export class SimulationComponent implements OnInit, OnDestroy {
     this.lastFrameTime = performance.now();
 
     const loop = (time: number) => {
-      const delta = (time - this.lastFrameTime) / 1000;
+      // время rAF может оказаться раньше performance.now() на старте цикла:
+      // отрицательный delta тянул frame в минус, и trace[-1] ронял 3D-сцену
+      const delta = Math.max(0, (time - this.lastFrameTime) / 1000);
       this.lastFrameTime = time;
 
       const trace = this.scene()?.trace ?? [];
       if (trace.length > 0) {
-        const next = this.frame() + this.speed() * delta;
+        const next = Math.max(0, this.frame() + this.speed() * delta);
         if (next >= trace.length - 1) {
           this.frame.set(trace.length - 1);
           this.playing.set(false);
@@ -738,11 +752,19 @@ export class SimulationComponent implements OnInit, OnDestroy {
     const scene = this.scene();
     if (canvas == null || scene == null) return;
 
+    // конструктор правит cloned-топологию, а scene() показывает раскладку прогона —
+    // рисуем именно правки, иначе клики «не видны». Пикеры/трails/тепловая карта
+    // относятся к старой раскладке, в режиме правки они скрыты (устарели бы)
+    const editing = this.editMode() && this.editedTopology != null;
+    const view: SceneData = editing
+      ? { topology: this.editedTopology!, trace: [], heatmap: [] }
+      : scene;
+
     const width = canvas.clientWidth;
     if (width === 0) return;
 
-    const cell = width / scene.topology.width;
-    const height = cell * scene.topology.height;
+    const cell = width / view.topology.width;
+    const height = cell * view.topology.height;
 
     canvas.width = Math.round(width * devicePixelRatio);
     canvas.height = Math.round(height * devicePixelRatio);
@@ -758,15 +780,39 @@ export class SimulationComponent implements OnInit, OnDestroy {
     ctx.fillStyle = '#0d1420';
     ctx.fillRect(0, 0, width, height);
 
-    this.drawGrid(ctx, scene, cell, width, height);
-    if (this.showHeatmap()) this.drawHeatmap(ctx, scene, cell);
-    this.drawBlocks(ctx, scene, cell);
-    this.drawBuffer(ctx, scene, cell);
-    this.drawShelves(ctx, scene, cell);
-    this.drawPacking(ctx, scene, cell);
-    this.drawDoors(ctx, scene, cell);
-    if (this.showTrails()) this.drawTrails(ctx, scene, cell);
-    this.drawPickers(ctx, scene, cell);
+    this.drawGrid(ctx, view, cell, width, height);
+    if (this.showHeatmap()) this.drawHeatmap(ctx, view, cell);
+    this.drawBlocks(ctx, view, cell);
+    this.drawBuffer(ctx, view, cell);
+    this.drawShelves(ctx, view, cell);
+    if (!editing) this.drawMovedSkus(ctx, view, cell);
+    this.drawPacking(ctx, view, cell);
+    this.drawDoors(ctx, view, cell);
+    if (this.showTrails()) this.drawTrails(ctx, view, cell);
+    this.drawPickers(ctx, view, cell);
+  }
+
+  /**
+   * Сравнение «После»: кольцом подсвечиваем клетки-проходы слотов, где стоят товары,
+   * переехавшие при оптимизации, — иначе эффект «выкладки» невидим (стеллажи на месте,
+   * меняются только товары). Кольца — на новых местах переехавших SKU
+   */
+  private drawMovedSkus(ctx: CanvasRenderingContext2D, view: SceneData, cell: number): void {
+    if (this.mode() !== 'compare' || this.phase() !== 'after') return;
+
+    const moved = this.movedSkuIds();
+    if (moved.size === 0) return;
+
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = Math.max(1.5, cell * 0.14);
+    for (const shelf of view.topology.shelves) {
+      for (const slot of shelf.slots) {
+        if (slot.skuId == null || !moved.has(slot.skuId)) continue;
+        ctx.beginPath();
+        ctx.arc((slot.facing.x + 0.5) * cell, (slot.facing.y + 0.5) * cell, cell * 0.36, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
   }
 
   private drawGrid(

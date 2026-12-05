@@ -35,7 +35,13 @@
     <!-- ── Рейл управления сменой ── -->
     <aside class="sim-rail">
       <section class="sim-panel">
-        <h2 class="sim-panel-title">{{ i18n.t('simulation.control.scenario') }}</h2>
+        <h2 class="sim-panel-title">
+          {{ i18n.t('simulation.control.scenario') }}
+          <span class="sim-help">
+            <button type="button" class="sim-help-btn" [attr.aria-label]="i18n.t('simulation.help.shift')">?</button>
+            <span class="sim-help-tip" role="tooltip">{{ i18n.t('simulation.help.shift') }}</span>
+          </span>
+        </h2>
 
         <label class="sim-field" for="sim-preset">
           <span class="sim-field-label">{{ i18n.t('simulation.control.preset') }}</span>
@@ -49,19 +55,37 @@
 
         <div class="sim-field-row">
           <label class="sim-field" for="sim-pickers">
-            <span class="sim-field-label">{{ i18n.t('simulation.control.pickers') }}</span>
+            <span class="sim-field-label">
+              {{ i18n.t('simulation.control.pickers') }}
+              <span class="sim-help">
+                <button type="button" class="sim-help-btn" [attr.aria-label]="i18n.t('simulation.help.pickers')">?</button>
+                <span class="sim-help-tip" role="tooltip">{{ i18n.t('simulation.help.pickers') }}</span>
+              </span>
+            </span>
             <input class="sim-input" id="sim-pickers" type="number" min="1" max="12"
                    [value]="pickers()" (input)="pickers.set(+$any($event.target).value || 1); onParamInput()" />
           </label>
           <label class="sim-field" for="sim-orders">
-            <span class="sim-field-label">{{ i18n.t('simulation.control.orders') }}</span>
+            <span class="sim-field-label">
+              {{ i18n.t('simulation.control.orders') }}
+              <span class="sim-help">
+                <button type="button" class="sim-help-btn" [attr.aria-label]="i18n.t('simulation.help.orders')">?</button>
+                <span class="sim-help-tip" role="tooltip">{{ i18n.t('simulation.help.orders') }}</span>
+              </span>
+            </span>
             <input class="sim-input" id="sim-orders" type="number" min="5" max="300"
                    [value]="orders()" (input)="orders.set(+$any($event.target).value || 5); onParamInput()" />
           </label>
         </div>
 
         <div class="sim-field">
-          <span class="sim-field-label">{{ i18n.t('simulation.control.orderType') }}</span>
+          <span class="sim-field-label">
+            {{ i18n.t('simulation.control.orderType') }}
+            <span class="sim-help">
+              <button type="button" class="sim-help-btn" [attr.aria-label]="i18n.t('simulation.help.orderType')">?</button>
+              <span class="sim-help-tip" role="tooltip">{{ i18n.t('simulation.help.orderType') }}</span>
+            </span>
+          </span>
           <div class="sim-segment" role="group">
             <button type="button" class="sim-seg" [class.on]="orderProfile() === null"
                     (click)="setOrderProfile(-1)">{{ i18n.t('simulation.control.orderAuto') }}</button>
@@ -79,14 +103,26 @@
                  (change)="onRushChange($any($event.target).checked)" />
           <span class="sim-switch-track"><span class="sim-switch-thumb"></span></span>
           <span class="sim-switch-label">{{ i18n.t('simulation.control.rush') }}</span>
+          <span class="sim-help">
+            <button type="button" class="sim-help-btn" [attr.aria-label]="i18n.t('simulation.help.rush')">?</button>
+            <span class="sim-help-tip" role="tooltip">{{ i18n.t('simulation.help.rush') }}</span>
+          </span>
         </label>
 
-        <div class="sim-field-row">
-          <label class="sim-field" for="sim-seed">
-            <span class="sim-field-label">{{ i18n.t('simulation.control.seed') }}</span>
+        <div class="sim-field">
+          <span class="sim-field-label">
+            {{ i18n.t('simulation.control.seed') }}
+            <span class="sim-help">
+              <button type="button" class="sim-help-btn" [attr.aria-label]="i18n.t('simulation.help.seed')">?</button>
+              <span class="sim-help-tip" role="tooltip">{{ i18n.t('simulation.help.seed') }}</span>
+            </span>
+          </span>
+          <div class="sim-seed-row">
             <input class="sim-input" id="sim-seed" type="number" min="1"
                    [value]="seed()" (input)="seed.set(+$any($event.target).value || 1); onParamInput()" />
-          </label>
+            <button type="button" class="sim-btn sim-btn-ghost sim-seed-dice" id="sim-seed-random"
+                    [attr.aria-label]="i18n.t('simulation.help.randomSeed')" (click)="randomizeSeed()">🎲</button>
+          </div>
         </div>
 
         <div class="sim-rail-actions">

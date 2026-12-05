@@ -32,15 +32,20 @@ public sealed class PickerSimulation
     /// <summary>Упаковка заказа на станции: 30 секунд</summary>
     private const int PackTicks = 60;
 
-    /// <summary>Столько тиков подряд в заторе — и пикер перестраивается в объём</summary>
-    private const int StuckTicks = 6;
+    /// <summary>
+    /// Столько тиков подряд в заторе — и пикер быстро уступает: шагает в соседнюю
+    /// свободную клетку перпендикулярно пути, пропуская встречного (как живой пикер
+    /// в узком проходе). Раньше уступка случалась только через 40 тиков — пикеры
+    /// простояли лоб в лоб до двух минут
+    /// </summary>
+    private const int YieldTicks = 6;
 
     /// <summary>
-    /// Столько тиков подряд в заторе — и пикер экстренно расходуется в сторону:
-    /// перестроения маршрута недостаточно, когда плотная толпа в тупиковом ряде слотов
-    /// блокирует всех намертво (все маршруты упираются в одних и тех же стоящих)
+    /// Столько тиков затора — и пикер, которому некуда уступать, перестраивается в объём.
+    /// Позже старого порога (6): частые перестроения с штрафом за «недавние клетки»
+    /// тащили пикеров на длинные дуги через пустые зоны
     /// </summary>
-    private const int BackUpTicks = 40;
+    private const int RerouteStuckTicks = 16;
 
     /// <summary>Потолок смены: 6 часов симуляционного времени</summary>
     private const long MaxTicks = 43_200;
@@ -230,18 +235,17 @@ public sealed class PickerSimulation
             picker.WaitStreak++;
             picker.CongestionTicks++;
 
-            // Жёстко застрял: расходитесь из толпы и перестраивайтесь оттуда —
-            // без этого плотная толпа в тупиковом ряде слотов душит смену намертво
-            if (picker.WaitStreak > BackUpTicks)
+            // Лобовым и в хвост не стоять: застой больше порога — быстро уступи в
+            // свободную клетку перпендикулярно пути, пропуская встречного, и перестройся
+            if (picker.WaitStreak >= YieldTicks && StepAside(picker, claimed, moves))
             {
-                if (BackUp(picker)) Reroute(picker);
+                Reroute(picker);
                 return;
             }
 
-            // перестроение каждые 8 тиков затора: счётчик сбрасывает только ход,
-            // иначе пикер без выхода вентилировал бы его обнулением и не дошёл
-            // до расхождения
-            if (picker.WaitStreak > StuckTicks && picker.WaitStreak % 8 == 0) Reroute(picker);
+            // Уступать некуда и пикер всё ещё стоит — перестройся в объём, но не
+            // слишком часто: дуги через пустые зоны дороже короткого ожидания
+            if (picker.WaitStreak > RerouteStuckTicks && picker.WaitStreak % 8 == 0) Reroute(picker);
             return;
         }
 
@@ -513,7 +517,7 @@ public sealed class PickerSimulation
         {
             var index = _grid.Index(cell.X, cell.Y);
             if (blocked.Contains(index)) return 50;
-            return picker.RecentCells.Contains(index) ? 30 : 0;
+            return picker.RecentCells.Contains(index) ? 10 : 0;
         });
         // объём не найден — лучше общий путь, чем стоять: пикер дойдёт и подождёт у самой клетки
         leg ??= PathFinder.Find(_grid, from, goal);
@@ -524,56 +528,75 @@ public sealed class PickerSimulation
     }
 
     /// <summary>
-    /// Экстренное расхождение: пикер, простоявший в заторе дольше <see cref="BackUpTicks"/>,
-    /// шагает в соседнюю свободную клетку — желательно вне маршрута и дальше от цели,
-    /// то есть прочь от толпы. Маршрут потом перестраивается оттуда (Reroute).
-    /// Возвращает false, если свободных соседей нет — пикер подождёт ещё тик
+    /// Быстрая уступка: пикер, застрявший в узком проходе, шагает в соседнюю свободную
+    /// клетку — прежде всего перпендикулярно своему направлению (в двухклеточном
+    /// проходе встречный проходит по освобождённому ряду). Из равных выбирается клетка
+    /// с бо́льшим числом свободных соседей (мобильность): в тупик с одним выходом
+    /// уступаться нельзя — там пикер застрянет намертво. Занятые и заклеймленные в этом
+    ///тике клетки исключаются. false — уступаться некуда, пикер подождёт и перестроится
     /// </summary>
-    private bool BackUp(PickerState picker)
+    private bool StepAside(PickerState picker, Dictionary<int, int> claimed,
+        List<(int FromX, int FromY, int ToX, int ToY)> moves)
     {
-        var goal = picker.SegmentVisit is { } visit ? visit.Facing : picker.Home;
-        var onRoute = new HashSet<int>();
-        for (var i = picker.RouteIndex; i < picker.Route.Count; i++)
+        // направление пути: текущая клетка → следующая по маршруту
+        var dirX = 0;
+        var dirY = 0;
+        if (picker.RouteIndex + 1 < picker.Route.Count)
         {
-            onRoute.Add(_grid.Index(picker.Route[i].X, picker.Route[i].Y));
+            var next = picker.Route[picker.RouteIndex + 1];
+            dirX = Math.Sign(next.X - picker.X);
+            dirY = Math.Sign(next.Y - picker.Y);
         }
 
         (int Dx, int Dy)[] offsets = [(1, 0), (-1, 0), (0, 1), (0, -1)];
-        var candidates = offsets
-            .Select(o =>
-            {
-                var x = picker.X + o.Dx;
-                var y = picker.Y + o.Dy;
-                return (
-                    X: x,
-                    Y: y,
-                    OnRoute: onRoute.Contains(_grid.Index(x, y)),
-                    Dist: Math.Abs(x - goal.X) + Math.Abs(y - goal.Y));
-            })
-            .OrderBy(c => c.OnRoute)
-            .ThenByDescending(c => c.Dist)
-            .ToList();
+        var candidates = new List<(int X, int Y, int Perp, int Mobility)>();
 
-        foreach (var candidate in candidates)
+        foreach (var (dx, dy) in offsets)
         {
-            if (!_grid.Walkable(candidate.X, candidate.Y)) continue;
+            var x = picker.X + dx;
+            var y = picker.Y + dy;
+            if (!_grid.Walkable(x, y)) continue;
 
-            var index = _grid.Index(candidate.X, candidate.Y);
-            if (OccupiedByOther(picker, candidate.X, candidate.Y)) continue;
+            var index = _grid.Index(x, y);
+            if (OccupiedByOther(picker, x, y) || claimed.ContainsKey(index)) continue;
 
-            picker.X = candidate.X;
-            picker.Y = candidate.Y;
-            picker.WaitStreak = 0;
-            picker.DistanceCells++;
-            _heatmap[candidate.X, candidate.Y]++;
+            // перпендикулярно пути (скалярное произведение нулевое) — уступить аллею
+            var perp = dx * dirX + dy * dirY == 0 ? 1 : 0;
 
-            picker.RecentCells.Enqueue(index);
-            while (picker.RecentCells.Count > 4) picker.RecentCells.Dequeue();
+            // мобильность: свободные соседи без клетки-откуда — ноль означает тупик
+            var mobility = 0;
+            foreach (var (nx, ny) in offsets)
+            {
+                var cx = x + nx;
+                var cy = y + ny;
+                if (cx == picker.X && cy == picker.Y) continue;
+                if (_grid.Walkable(cx, cy) && !OccupiedByOther(picker, cx, cy)) mobility++;
+            }
 
-            return true;
+            candidates.Add((x, y, perp, mobility));
         }
 
-        return false;
+        if (candidates.Count == 0) return false;
+
+        var best = candidates
+            .OrderByDescending(c => c.Perp)
+            .ThenByDescending(c => c.Mobility)
+            .First();
+
+        var bestIndex = _grid.Index(best.X, best.Y);
+        claimed[bestIndex] = picker.Id;
+        moves.Add((picker.X, picker.Y, best.X, best.Y));
+
+        picker.X = best.X;
+        picker.Y = best.Y;
+        picker.WaitStreak = 0;
+        picker.DistanceCells++;
+        _heatmap[best.X, best.Y]++;
+
+        picker.RecentCells.Enqueue(bestIndex);
+        while (picker.RecentCells.Count > 4) picker.RecentCells.Dequeue();
+
+        return true;
     }
 
     // ── Вспомогательное ──
@@ -585,7 +608,6 @@ public sealed class PickerSimulation
         List<(int FromX, int FromY, int ToX, int ToY)> moves) =>
         moves.Any(m => m.FromX == x && m.FromY == y && m.ToX == picker.X && m.ToY == picker.Y);
 
-    /// <summary>
     /// <summary>
     /// Домашние клетки упаковки: пикер закреплён за своей станцией (round-robin по id) —
     /// станции разнесены, и idle-пикер больше не запечатывает выходы соседей (старый
