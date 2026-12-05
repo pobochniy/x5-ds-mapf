@@ -40,7 +40,7 @@
         <label class="sim-field" for="sim-preset">
           <span class="sim-field-label">{{ i18n.t('simulation.control.preset') }}</span>
           <select class="sim-select" id="sim-preset"
-                  [value]="presetId()" (change)="presetId.set($any($event.target).value)">
+                  [value]="presetId()" (change)="onPresetChange($any($event.target).value)">
             @for (preset of presets(); track preset.id) {
               <option [value]="preset.id">{{ preset.name }}</option>
             }
@@ -51,12 +51,12 @@
           <label class="sim-field" for="sim-pickers">
             <span class="sim-field-label">{{ i18n.t('simulation.control.pickers') }}</span>
             <input class="sim-input" id="sim-pickers" type="number" min="1" max="12"
-                   [value]="pickers()" (input)="pickers.set(+$any($event.target).value || 1)" />
+                   [value]="pickers()" (input)="pickers.set(+$any($event.target).value || 1); onParamInput()" />
           </label>
           <label class="sim-field" for="sim-orders">
             <span class="sim-field-label">{{ i18n.t('simulation.control.orders') }}</span>
             <input class="sim-input" id="sim-orders" type="number" min="5" max="300"
-                   [value]="orders()" (input)="orders.set(+$any($event.target).value || 5)" />
+                   [value]="orders()" (input)="orders.set(+$any($event.target).value || 5); onParamInput()" />
           </label>
         </div>
 
@@ -76,7 +76,7 @@
 
         <label class="sim-switch" for="sim-rush">
           <input type="checkbox" id="sim-rush" [checked]="rushHour()"
-                 (change)="rushHour.set($any($event.target).checked)" />
+                 (change)="onRushChange($any($event.target).checked)" />
           <span class="sim-switch-track"><span class="sim-switch-thumb"></span></span>
           <span class="sim-switch-label">{{ i18n.t('simulation.control.rush') }}</span>
         </label>
@@ -85,15 +85,18 @@
           <label class="sim-field" for="sim-seed">
             <span class="sim-field-label">{{ i18n.t('simulation.control.seed') }}</span>
             <input class="sim-input" id="sim-seed" type="number" min="1"
-                   [value]="seed()" (input)="seed.set(+$any($event.target).value || 1)" />
+                   [value]="seed()" (input)="seed.set(+$any($event.target).value || 1); onParamInput()" />
           </label>
         </div>
 
         <div class="sim-rail-actions">
           <button type="button" class="sim-btn sim-btn-primary w-100" id="sim-run"
                   [disabled]="busy()" (click)="runShift()">
-            {{ i18n.t('simulation.action.run') }}
+            {{ paramsDirty() ? i18n.t('simulation.action.rerun') : i18n.t('simulation.action.run') }}
           </button>
+          @if (paramsDirty()) {
+            <p class="sim-dirty-hint">{{ i18n.t('simulation.control.paramsDirty') }}</p>
+          }
         </div>
       </section>
 
@@ -159,7 +162,7 @@
       @if (mode() === 'compare' && optimizeResult() != null) {
         <div class="sim-compare" id="sim-compare">
           <div class="sim-compare-toggle" role="group">
-            <button type="button" id="sim-phase-before" [class.on]="phase() !== 'before'"
+            <button type="button" id="sim-phase-before" [class.on]="phase() === 'before'"
                     (click)="setPhase('before')">{{ i18n.t('simulation.compare.before') }}</button>
             <button type="button" id="sim-phase-after" [class.on]="phase() === 'after'"
                     (click)="setPhase('after')">{{ i18n.t('simulation.compare.after') }}</button>

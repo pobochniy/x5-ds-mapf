@@ -182,4 +182,53 @@ describe('SimulationComponent', () => {
     const alerts = TestBed.inject(AlertsService);
     expect(alerts.alerts().length).toBeGreaterThan(0);
   });
+
+  it('should re-run the shift when the preset changes', async () => {
+    await render(a => a.presets.mockResolvedValue([
+      { id: 'express', name: 'Экспресс', description: '', width: 46, height: 32 },
+      { id: 'hub', name: 'Хаб', description: '', width: 116, height: 82 }
+    ]));
+
+    const runsBefore = api.run.mock.calls.length;
+    const select = el.querySelector<HTMLSelectElement>('#sim-preset')!;
+    select.value = 'hub';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['presetId']()).toBe('hub');
+    expect(api.run.mock.calls.length).toBeGreaterThan(runsBefore);
+  });
+
+  it('should highlight the active phase button', async () => {
+    await render();
+    el.querySelector<HTMLButtonElement>('#sim-optimize')!.click();
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // после оптимизации активна фаза «После» — кнопка «До» не горит
+    expect(el.querySelector('#sim-phase-after')!.classList.contains('on')).toBe(true);
+    expect(el.querySelector('#sim-phase-before')!.classList.contains('on')).toBe(false);
+
+    el.querySelector<HTMLButtonElement>('#sim-phase-before')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('#sim-phase-before')!.classList.contains('on')).toBe(true);
+    expect(el.querySelector('#sim-phase-after')!.classList.contains('on')).toBe(false);
+  });
+
+  it('should mark parameters dirty when a numeric input changes', async () => {
+    await render();
+
+    const input = el.querySelector<HTMLInputElement>('#sim-pickers')!;
+    input.value = '6';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['paramsDirty']()).toBe(true);
+    expect(el.querySelector('#sim-run')!.textContent).toContain('Пересчитать');
+  });
 });

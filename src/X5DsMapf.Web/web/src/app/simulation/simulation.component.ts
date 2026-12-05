@@ -81,6 +81,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
   /** Доля заказов «впрок»: -1 — по пресету (спец. simulation, 3.2) */
   readonly stockupShare = signal(-1);
 
+  /** Числовые параметры смены изменены с прошлого прогона — нужен пересчёт */
+  readonly paramsDirty = signal(false);
+
   /** Кадров треда в секунду проигрывателя */
   readonly speed = signal(12);
 
@@ -272,6 +275,7 @@ export class SimulationComponent implements OnInit, OnDestroy {
       const result = await this.api.run(this.requestOf());
       this.runResult.set(result);
       this.optimizeResult.set(null);
+      this.paramsDirty.set(false);
       this.mode.set('run');
       this.phase.set('before');
       this.frame.set(0);
@@ -282,6 +286,38 @@ export class SimulationComponent implements OnInit, OnDestroy {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  // ── Обработчики сценария ──
+  //
+  // Дискретные переключатели (пресет, час пик, тип корзин) пересчитывают смену
+  // сразу — иначе «переключил пресет, а карта та же» (жалоба из продуктового
+  // ресёрча, specs/product.md F11). Числовые поля (пикеры/заказы/семя) только
+  // помечают параметры устаревшими: пересчёт — по кнопке, без рерана на каждый
+  // клик по стрелке number-инпута
+
+  /** Смена пресета: другой зал — карта обязана перестроиться */
+  async onPresetChange(id: string): Promise<void> {
+    this.presetId.set(id);
+    await this.applyScenarioChange();
+  }
+
+  /** Час пик: меняется плотность потока — пересчитываем */
+  async onRushChange(on: boolean): Promise<void> {
+    this.rushHour.set(on);
+    await this.applyScenarioChange();
+  }
+
+  /** Сброс сравнения и пересчёт смены после изменения сценария */
+  private async applyScenarioChange(): Promise<void> {
+    this.optimizeResult.set(null);
+    this.paramsDirty.set(false);
+    await this.runShift();
+  }
+
+  /** Числовой параметр сменён — подсветим кнопку пересчёта */
+  onParamInput(): void {
+    this.paramsDirty.set(true);
   }
 
   async runRushHour(): Promise<void> {
@@ -403,6 +439,7 @@ export class SimulationComponent implements OnInit, OnDestroy {
   setOrderProfile(share: number): void {
     this.orderProfile.set(share);
     this.stockupShare.set(share);
+    void this.applyScenarioChange();
   }
 
   // ── Для шаблона ──

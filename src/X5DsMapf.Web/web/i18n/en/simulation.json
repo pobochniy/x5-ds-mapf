@@ -32,14 +32,16 @@
     "speed": "Speed",
     "rush": "Rush hour ×3",
     "layers": "Scene layers",
-    "timeline": "Shift timeline"
+    "timeline": "Shift timeline",
+    "paramsDirty": "Parameters changed — run the shift to see the new store"
   },
   "action": {
     "run": "Run shift",
     "rushRun": "Rush hour ×3",
     "play": "Play",
     "pause": "Pause",
-    "optimize": "Optimize planogram"
+    "optimize": "Optimize planogram",
+    "rerun": "Recalculate shift"
   },
   "view": {
     "mode": "View mode",
