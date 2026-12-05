@@ -74,7 +74,7 @@ describe('RegisterComponent', () => {
     await submit();
 
     expect(auth.register).not.toHaveBeenCalled();
-    expect(el.textContent).toContain('Логины вида tg123 и vk123 заняты под автоматические');
+    expect(el.textContent).toContain('Логины вида tg123 заняты под автоматические');
   });
 
   it('should show a taken user name in the interface language', async () => {

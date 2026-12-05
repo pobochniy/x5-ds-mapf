@@ -18,8 +18,6 @@ public class AccountCardDto
 
     public bool HasTelegram { get; set; }
 
-    public bool HasVk { get; set; }
-
     /// <summary>
     /// Аккаунт можно удалить: у него нет роли в админке (раздел 10). Нельзя — при слиянии
     /// он может только остаться (7.3), а удалить его можно, когда другой админ снимет роли

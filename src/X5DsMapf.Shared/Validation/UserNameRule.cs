@@ -13,8 +13,8 @@ namespace X5DsMapf.Shared.Validation;
 /// <item>3–20 символов: латинские буквы, цифры, <c>_</c> и <c>.</c>; первая — буква;</item>
 /// <item>уникален без учёта регистра — это даёт тип колонки (<c>citext</c>, спец.
 /// infrastructure, 3.1), а не отдельный нормализованный столбец;</item>
-/// <item><c>tg&lt;цифры&gt;</c> и <c>vk&lt;цифры&gt;</c> зарезервированы под автоматические
-/// логины (4.2): человек такой не выберет, и автоматический поэтому никогда не занят.</item>
+/// <item><c>tg&lt;цифры&gt;</c> зарезервирован под автоматический
+/// логин (4.2): человек такой не выберет, и автоматический поэтому никогда не занят.</item>
 /// </list>
 ///
 /// Длину <c>citext</c> база не держит — её держит это правило на каждом входе, где логин
@@ -36,7 +36,7 @@ public static partial class UserNameRule
     /// Без учёта регистра: <c>TG123</c> совпал бы с автоматическим <c>tg123</c> —
     /// уникальность логина регистра не различает
     /// </summary>
-    [GeneratedRegex("^(tg|vk)[0-9]+$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex("^tg[0-9]+$", RegexOptions.IgnoreCase)]
     private static partial Regex Reserved();
 
     /// <summary>Длина и набор символов — без резерва: автоматический логин им отвечает</summary>
@@ -51,9 +51,6 @@ public static partial class UserNameRule
 
     /// <summary>Автоматический логин из Telegram-id (4.2)</summary>
     public static string ForTelegram(long telegramId) => $"tg{telegramId}";
-
-    /// <summary>Автоматический логин из VK-id (4.2)</summary>
-    public static string ForVk(long vkId) => $"vk{vkId}";
 }
 
 /// <summary>

@@ -31,13 +31,13 @@ export function afterSignIn(isNewAccount: boolean, returnUrl: string): string {
 }
 
 /**
- * Возврат с площадки — `/auth/telegram` и `/auth/vk` (спец. accounts, 5.4). Один каркас
- * на обе площадки: площадку называет маршрут (`data.provider`).
+ * Возврат с площадки — `/auth/telegram` (спец. accounts, 5.4). Каркас на все назначения:
+ * вход, привязку в профиле (раздел 6) и восстановление доступа (8.3).
  *
- * VK ID возвращает код в `?code=`. Telegram сюда не возвращает: `id_token` из окна входа
+ * Telegram сюда не возвращает код в адресе: `id_token` из окна входа
  * страница кладёт к запомненному и ведёт сюда сама. Страница сверяет `state` с запомненным
- * перед уходом, отдаёт данные серверу (VK — с PKCE-verifier, Telegram — со `state`,
- * зашитым в токен как `nonce`) и уходит туда, откуда начинали, — в том числе на
+ * перед уходом, отдаёт данные серверу (со `state`, зашитым в токен как `nonce`)
+ * и уходит туда, откуда начинали, — в том числе на
  * `/invite/:token`; только что заведённый аккаунт без приглашения — на `/welcome`.
  * Не совпал `state` — на сервер не уходит ничего: такой возврат не наш.
  *
@@ -97,11 +97,11 @@ export class ExternalCallbackComponent implements OnInit {
     // Код и state — из адреса сразу: на ветках отказа ниже перехода с REPLACE нет
     this.location.replaceState(this.location.path().split('?')[0]);
     const pending = this.external.take(provider, query.get('state'));
-    const code = provider === 'telegram' ? pending?.idToken ?? null : query.get('code');
+    const code = pending?.idToken ?? null;
 
     // Площадка вернула отказ вместо кода — человек передумал на её стороне. Отказ
     // Telegram окно входа запоминает как пустой `idToken`
-    if (query.get('error') || (provider === 'telegram' && pending && !code)) {
+    if (query.get('error') || (pending && !code)) {
       this.error.set(this.i18n.t('auth.external.cancelled'));
       return;
     }
@@ -113,8 +113,6 @@ export class ExternalCallbackComponent implements OnInit {
 
     const request: ExternalCodeModel = {
       code,
-      verifier: provider === 'vk' ? pending.verifier : null,
-      deviceId: query.get('device_id'),
       state: pending.state,
       // Восстановление доступа (8.3): только существующий аккаунт, без заведения нового
       existingOnly: pending.purpose === 'recover'
@@ -139,9 +137,7 @@ export class ExternalCallbackComponent implements OnInit {
         return;
       }
 
-      const result = provider === 'telegram'
-        ? await this.api.telegramLogin(request)
-        : await this.api.vkId(request);
+      const result = await this.api.telegramLogin(request);
 
       this.userService.applySession(result);
       // Язык профиля — выбор с другого устройства (8.4); новому аккаунту он и так этот
@@ -164,8 +160,6 @@ function proof(provider: ExternalProvider, request: ExternalCodeModel): External
   return {
     provider: EXTERNAL_PROVIDER_CODES[provider],
     code: request.code,
-    verifier: request.verifier,
-    deviceId: request.deviceId,
     state: request.state
   };
 }

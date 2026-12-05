@@ -72,7 +72,7 @@ describe('RecoverComponent', () => {
   });
 
   /** Путь 1 (8.3): кнопки площадок входят только в существующий аккаунт */
-  it('should offer the linked Telegram and VK first', async () => {
+  it('should offer the linked Telegram first', async () => {
     await new Promise(resolve => setTimeout(resolve));
     await fixture.whenStable();
     fixture.detectChanges();

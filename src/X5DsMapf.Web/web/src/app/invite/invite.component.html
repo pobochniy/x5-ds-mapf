@@ -45,7 +45,7 @@
           {{ i18n.t('invite.page.notRegistered') }}
         </button>
       </form>
-      <!-- Telegram и VK: вход вернёт сюда же, и лендинг предложит принять приглашение (спец. accounts, 5.4) -->
+      <!-- Telegram: вход вернёт сюда же, и лендинг предложит принять приглашение (спец. accounts, 5.4) -->
       <auth-external-buttons [returnUrl]="returnUrl()"></auth-external-buttons>
     } @else {
       <form class="mt-3" [formGroup]="registerForm" (ngSubmit)="register()">

@@ -10,13 +10,6 @@ public class User
     public Guid Id { get; set; }
     
     /// <summary>
-    /// Привязанный VK — <c>user_id</c> VK ID на сайте и <c>vk_user_id</c> в mini-app (спец.
-    /// accounts, разделы 3, 5.3 и 5.6); как <see cref="TelegramId"/>. Токен доступа VK
-    /// не хранится (5.3)
-    /// </summary>
-    public long? VkId { get; set; }
-
-    /// <summary>
     /// Привязанный Telegram — claim <c>id</c> из <c>id_token</c> окна входа и <c>user.id</c>
     /// из <c>initData</c> mini-app: один и тот же числовой id (спец. accounts, разделы 3 и 5.2).
     /// Один Telegram — один аккаунт: уникальный индекс, <c>null</c> — не привязан
@@ -33,12 +26,9 @@ public class User
     /// </summary>
     public DateTime? TelegramLinkedAtUtc { get; set; }
 
-    /// <summary>То же для VK — как <see cref="TelegramLinkedAtUtc"/></summary>
-    public DateTime? VkLinkedAtUtc { get; set; }
-
     /// <summary>
     /// Хеш пароля (<c>PasswordHasher</c>, спец. accounts, 8.1). <c>null</c> — пароля нет:
-    /// аккаунт, пришедший из Telegram или VK, входит только через площадку, пока не задаст
+    /// аккаунт, пришедший из Telegram, входит только через площадку, пока не задаст
     /// </summary>
     public string? PasswordHash { get; set; }
 
@@ -88,10 +78,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         // двух одновременных первых входов (4.2): второй упирается в него и входит в первый
         builder
             .HasIndex(u => u.TelegramId)
-            .IsUnique();
-        
-        builder
-            .HasIndex(u => u.VkId)
             .IsUnique();
         
         builder

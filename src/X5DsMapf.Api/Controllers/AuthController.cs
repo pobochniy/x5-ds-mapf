@@ -28,10 +28,7 @@ public class AuthController(
     MiniAppLaunch launch,
     ExternalProof externalProof,
     TelegramLogin telegramLogin,
-    VkId vkId,
-    WorkspaceInvitationService invitations,
-    IOptions<TelegramLoginOptions> telegramOptions,
-    IOptions<VkIdOptions> vkOptions)
+    IOptions<TelegramLoginOptions> telegramOptions)
     : ControllerBase
 {
     /// <summary>
@@ -43,15 +40,11 @@ public class AuthController(
     public IActionResult ExternalLogins()
     {
         var telegram = telegramOptions.Value;
-        var vk = vkOptions.Value;
         return Ok(new ExternalLoginsConfigDto
         {
             TelegramBotId = telegram.BotId,
             TelegramAuthorizationEndpoint = telegram.AuthorizationEndpoint,
-            TelegramRedirectUri = telegram.RedirectUri,
-            VkAppId = vk.AppId,
-            VkAuthorizationEndpoint = vk.AuthorizationEndpoint,
-            VkRedirectUri = vk.RedirectUri
+            TelegramRedirectUri = telegram.RedirectUri
         });
     }
 
@@ -74,24 +67,6 @@ public class AuthController(
     }
 
     /// <summary>
-    /// Вход и регистрация через VK ID на сайте (5.3): сервер меняет код на <c>user_id</c> и
-    /// входит или заводит аккаунт с логином <c>vk&lt;id&gt;</c>. VK не ответил или код не
-    /// принял — <c>400 auth.error.externalFailed</c>. <see cref="ExternalCodeDto.ExistingOnly"/> —
-    /// как у <see cref="TelegramLogin"/>
-    /// </summary>
-    [HttpPost]
-    [Produces(typeof(AuthenticationResultDto))]
-    public async Task<IActionResult> VkId([FromBody] ExternalCodeDto dto, CancellationToken ct)
-    {
-        var identity = (string.IsNullOrEmpty(dto.Code)
-                           ? null
-                           : await vkId.Exchange(dto.Code, dto.Verifier ?? string.Empty, dto.DeviceId, dto.State, ct))
-                       ?? throw new BadRequestException(AuthMessages.ExternalFailed);
-
-        return Ok(await SignIn(ExternalProvider.Vk, identity, dto, ct));
-    }
-
-    /// <summary>
     /// Общий хвост входа площадкой с сайта. Восстановление доступа (8.2, 8.3) входит только
     /// в существующий аккаунт: человек пришёл за своим, и пустой новый ему не поможет.
     /// Токен несёт время и способ входа — для окна свежего входа (8.3)
@@ -101,19 +76,14 @@ public class AuthController(
     {
         var user = dto.ExistingOnly
             ? await service.FindExternal(provider, identity.Id, ct) ?? throw new NotFoundException(AuthMessages.LoginNotLinked)
-            : await Register(provider, identity, dto.Language, ct);
+            : await Register(identity, dto.Language, ct);
 
         return authResult.Build(user, identity.Via(provider));
     }
 
     /// <summary>Известный вход — в свой аккаунт, неизвестный заводит аккаунт (4.2)</summary>
-    private Task<UserDto> Register(ExternalProvider provider, ExternalIdentity identity, string? language,
-        CancellationToken ct) =>
-        provider == ExternalProvider.Telegram
-            ? service.GetOrRegisterUser(identity.Id, identity.UserName, language, ct)
-            // VK называет язык своего интерфейса в подписанных параметрах mini-app — профиль
-            // получает его, а не язык браузера
-            : service.GetOrRegisterUserForVk(identity.Id, identity.Language ?? language, ct);
+    private Task<UserDto> Register(ExternalIdentity identity, string? language, CancellationToken ct) =>
+        service.GetOrRegisterUser(identity.Id, identity.UserName, language, ct);
 
     /// <summary>
     /// Вход из mini-app Telegram по подписанному <c>initData</c>. Подпись неверная или
@@ -145,34 +115,6 @@ public class AuthController(
     }
 
     /// <summary>
-    /// Вход из mini-app VK по подписанным параметрам запуска; подпись неверная или
-    /// старше суток — отказ (5.6). Неизвестный VK — <c>404 auth.error.unknownLogin</c>, как у
-    /// Telegram, — кроме открытых по приглашению: приглашение приходит из неподписанного
-    /// фрагмента, поэтому развилку пропускает только живое — не отозванное, не принятое
-    /// и не истёкшее. <c>Auth/MiniAuth</c>, копия этого метода, удалён
-    /// </summary>
-    [HttpPost]
-    [Produces(typeof(AuthenticationResultDto))]
-    public async Task<IActionResult> VkAuth([FromBody] VkAuthDto query, CancellationToken ct)
-    {
-        var vkUser = launch.Vk(query.LaunchParams)
-                     ?? throw new BadRequestException(AuthMessages.ExternalFailed);
-
-        var user = await service.FindExternal(ExternalProvider.Vk, vkUser.Id, ct);
-        if (user == null)
-        {
-            if (query.Invitation is not { } token || !await invitations.IsAlive(token, ct))
-            {
-                throw new NotFoundException(AuthMessages.UnknownLogin);
-            }
-
-            user = await service.GetOrRegisterUserForVk(vkUser.Id, vkUser.Language ?? query.Language, ct);
-        }
-
-        return Ok(authResult.Build(user, new ExternalLogin(ExternalProvider.Vk, vkUser.SignedAt)));
-    }
-
-    /// <summary>
     /// Развилка mini-app, «Начать» (5.6): завести аккаунт по тому же подписанному входу,
     /// с автоматическим логином (4.2). Уже известный вход просто входит
     /// </summary>
@@ -184,13 +126,13 @@ public class AuthController(
                        ?? throw new BadRequestException(AuthMessages.ExternalFailed);
         var provider = dto.Proof.Provider!.Value;
 
-        var user = await Register(provider, identity, dto.Language, ct);
+        var user = await Register(identity, dto.Language, ct);
         return Ok(authResult.Build(user, identity.Via(provider)));
     }
 
     /// <summary>
     /// Развилка mini-app, «У меня уже есть аккаунт» (5.6): логин и пароль плюс тот же
-    /// подписанный вход одним вызовом — войти и привязать этот Telegram (VK) к аккаунту.
+    /// подписанный вход одним вызовом — войти и привязать этот Telegram к аккаунту.
     /// Неверные логин или пароль — <c>422</c>, как у <see cref="LogIn"/>.
     ///
     /// Вход уже принадлежит другому аккаунту (его завели между развилкой и этим вызовом) —
@@ -199,7 +141,7 @@ public class AuthController(
     /// Владение текущим доказал пароль только что — это и есть свежий вход, которого просит
     /// просмотр слияния (8.6).
     ///
-    /// Привязка ставит <c>User.TelegramLinkedAtUtc</c> (<c>VkLinkedAtUtc</c>): сутки этот вход
+    /// Привязка ставит <c>User.TelegramLinkedAtUtc</c>: сутки этот вход
     /// не задаёт пароль без старого и не подтверждает владение (8.3). Сессия отмечена входом
     /// паролем (<c>pwd</c>, 8.6): владение доказал пароль, а не только что привязанный вход
     /// </summary>

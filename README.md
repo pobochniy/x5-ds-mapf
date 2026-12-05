@@ -1,5 +1,10 @@
 # X5DsMapf
 
+> **Сейчас это хакатон-проект, а не шаблон.** Фокус разработки — только веб-сайт:
+> цифровой двойник даркстора (MAPF-симуляция пикинга + ре-слоттинг планограммы).
+> VK-код удаляем, мобильные/Telegram-обёртки — в запасе. Фокус, решения и план —
+> в [`HACKATHON.md`](HACKATHON.md).
+
 Шаблон `dotnet new` для pet-проекта: ASP.NET Core API + Angular. Из него получается готовая
 основа — аккаунты, права, инфраструктура и выкатка, — на которую проект кладёт свою предметную
 область.
@@ -170,8 +175,8 @@ dotnet new pet -n MyAwesomeProject -o folderName --domain myawesome.ru
    замка админки — [`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md) по порядку разделов.
 5. **Почта** — `MailOptions` в `src/X5DsMapf.Api/appsettings.Release.json` и DNS-записи
    SPF/DKIM/DMARC ([`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), 6, «Почта»; `specs/mail.md`).
-6. **Telegram и VK** — бот, mini-app, приложение VK ID и адреса возврата
-   ([`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), 6, «Вход через Telegram и VK»).
+6. **Telegram** — бот, mini-app и адреса возврата
+   ([`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), 6, «Вход через Telegram»).
 
 ### Обновить
 

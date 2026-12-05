@@ -13,7 +13,7 @@ import { ReleasePhoneComponent } from './release-phone.component';
 
 /**
  * Аккаунты (спец. accounts, 8.5; admin, 12): поиск по логину, почте, телефону, Telegram
- * или VK и карточка, по которой проверяют, что пишет владелец, — не раскрывая содержимого.
+ * и карточка, по которой проверяют, что пишет владелец, — не раскрывая содержимого.
  * Правило проверки написано на самом экране.
  *
  * Карточка — та же, что у слияния и удаления (`AccountCards`): пространства с правами
@@ -33,7 +33,7 @@ import { ReleasePhoneComponent } from './release-phone.component';
     <h2 class="h6">Аккаунты</h2>
 
     <form class="d-flex gap-2 mb-3" style="max-width: 480px" (ngSubmit)="search()">
-      <input class="form-control form-control-sm" name="query" placeholder="Логин, почта, телефон, id Telegram или VK"
+      <input class="form-control form-control-sm" name="query" placeholder="Логин, почта, телефон, id Telegram"
              [(ngModel)]="query">
       <button class="btn btn-sm btn-outline-primary" type="submit" [disabled]="busy() || !query.trim()">Найти</button>
     </form>
@@ -188,12 +188,12 @@ export class AccountsComponent implements OnInit {
   }
 
   protected logins(account: AdminAccount): string {
-    return [account.hasTelegram ? 'Telegram' : null, account.hasVk ? 'VK' : null].filter(Boolean).join(', ');
+    return [account.hasTelegram ? 'Telegram' : null].filter(Boolean).join(', ');
   }
 
   protected ways(account: AdminAccountCard): string {
     const card = account.card;
-    return [card.hasPassword ? 'пароль' : null, card.hasTelegram ? 'Telegram' : null, card.hasVk ? 'VK' : null]
+    return [card.hasPassword ? 'пароль' : null, card.hasTelegram ? 'Telegram' : null]
       .filter(Boolean).join(', ') || 'нет';
   }
 

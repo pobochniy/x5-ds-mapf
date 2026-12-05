@@ -76,10 +76,10 @@ export class FreshLoginService {
   }
 
   /**
-   * Подтверждение перед уходом на площадку — привязка и слияние через Telegram или VK.
+   * Подтверждение перед уходом на площадку — привязка и слияние через Telegram.
    * У Telegram окно входа открывается в клике «Подтвердить» (`openPopup`), а не после
    * ответа сервера. `null` — человек передумал (открытое окно закрыто); иначе — окно
-   * для `ExternalLoginService.start` (`undefined`, если подтверждать не пришлось или это VK)
+   * для `ExternalLoginService.start` (`undefined`, если подтверждать не пришлось)
    */
   async ensureBeforePlatform(
     provider: ExternalProvider,

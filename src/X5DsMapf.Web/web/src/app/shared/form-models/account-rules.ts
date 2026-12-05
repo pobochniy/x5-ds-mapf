@@ -16,8 +16,8 @@ export const EMAIL_MAX_LENGTH = 255;
 
 const USER_NAME_FORMAT = /^[A-Za-z][A-Za-z0-9_.]*$/;
 
-/** `tg<цифры>` и `vk<цифры>` — автоматические логины (4.2), человеку не достаются */
-const USER_NAME_RESERVED = /^(tg|vk)[0-9]+$/i;
+/** `tg<цифры>` — автоматический логин (4.2), человеку не достаётся */
+const USER_NAME_RESERVED = /^tg[0-9]+$/i;
 
 const PHONE_FORMAT = /^\+[0-9]{11}$/;
 

@@ -9,12 +9,11 @@ using X5DsMapf.Shared.Enums;
 using X5DsMapf.Tests.Arranges;
 using X5DsMapf.Tests.Asserts;
 using X5DsMapf.Tests.EntityBuilders;
-using X5DsMapf.Tests.Mocks;
 
 namespace X5DsMapf.Tests.Features.Auth;
 
 /// <summary>
-/// Окно свежего входа (спец. accounts, 8.3): после входа через Telegram или VK новый пароль
+/// Окно свежего входа (спец. accounts, 8.3): после входа через Telegram новый пароль
 /// задаётся без старого — так восстанавливают забытый пароль через привязанный вход. Окно
 /// считается от <c>auth_time</c> в токене, а не от выдачи токена. Окно для привязки, отвязки,
 /// почты и слияния и <c>Account/ConfirmPassword</c> (8.6) — <c>FreshLoginRequiredApiTests</c>
@@ -24,11 +23,9 @@ public class FreshLoginApiTests
     private const long OlegTelegramId = 555000777;
     private const string NewPassword = "Novyi-parol-42";
 
-    private readonly FakeVkId _vk = new();
-
-    /// <summary>Олег с паролем, Telegram и VK — пароль задаётся без старого только в окне</summary>
+    /// <summary>Олег с паролем и Telegram — пароль задаётся без старого только в окне</summary>
     private X5DsMapf.Db.Entity.Profile Oleg() =>
-        new UserBuilder("Oleg", telegramId: OlegTelegramId).WithVk(_vk.VkUserId).Please().profile;
+        new UserBuilder("Oleg", telegramId: OlegTelegramId).Please().profile;
 
     private static async Task SignIn(HttpClient client, HttpResponseMessage login)
     {
@@ -52,19 +49,6 @@ public class FreshLoginApiTests
     {
         var (client, _) = await Given.ApiClient(x => x.Profiles.Add(Oleg()));
         await SignIn(client, await client.PostAsJsonAsync("/api/Auth/TelegramLogin", TelegramCode()));
-
-        var response = await SetPassword(client);
-
-        await response.ShouldBeSuccessful();
-    }
-
-    [Fact]
-    public async Task FreshVkLoginReplacesPassword()
-    {
-        var (client, _) = await Given.ApiClient(x => x.Profiles.Add(Oleg()),
-            settings: _vk.Settings(), configureServices: _vk.Services());
-        await SignIn(client, await client.PostAsJsonAsync("/api/Auth/VkId",
-            new ExternalCodeDto { Code = FakeVkId.ValidCode, Verifier = "v", DeviceId = "d", State = "s" }));
 
         var response = await SetPassword(client);
 
@@ -141,7 +125,7 @@ public class FreshLoginApiTests
     {
         var oleg = Oleg();
         var (client, _) = await TestSession.SignedInVia(oleg.Id,
-            new ExternalLogin(ExternalProvider.Vk, DateTimeOffset.UtcNow.AddMinutes(-2)), x => x.Profiles.Add(oleg));
+            new ExternalLogin(ExternalProvider.Telegram, DateTimeOffset.UtcNow.AddMinutes(-2)), x => x.Profiles.Add(oleg));
 
         var logins = await client.GetFromJsonAsync<AccountLoginsDto>("/api/Account/Logins");
 

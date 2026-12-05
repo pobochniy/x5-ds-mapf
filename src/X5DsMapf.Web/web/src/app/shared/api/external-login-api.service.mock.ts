@@ -19,10 +19,7 @@ export class ExternalLoginApiServiceMock implements IExternalLoginApiService {
   config: ExternalLoginsConfigModel = {
     telegramBotId: '123456',
     telegramAuthorizationEndpoint: 'https://oauth.telegram.org/auth',
-    telegramRedirectUri: 'https://example.com/auth/telegram',
-    vkAppId: '5555555',
-    vkAuthorizationEndpoint: 'https://id.vk.ru/authorize',
-    vkRedirectUri: 'https://example.com/auth/vk'
+    telegramRedirectUri: 'https://example.com/auth/telegram'
   };
 
   /** Сервер не ответил на `Auth/ExternalLogins` */
@@ -46,7 +43,6 @@ export class ExternalLoginApiServiceMock implements IExternalLoginApiService {
   /** Что уходило на вход последним */
   lastRequest: ExternalCodeModel | null = null;
   lastProof: ExternalProofModel | null = null;
-  lastInvitation: string | null = null;
 
   async externalLogins(): Promise<ExternalLoginsConfigModel> {
     if (this.configFails) throw serverRefusal(500, 'Внутренняя ошибка сервера');
@@ -57,19 +53,9 @@ export class ExternalLoginApiServiceMock implements IExternalLoginApiService {
     return this.signIn(code, 'tg12345678');
   }
 
-  async vkId(code: ExternalCodeModel): Promise<AuthenticationResultModel> {
-    return this.signIn(code, 'vk2308481');
-  }
-
   async telegramAuth(initData: string): Promise<AuthenticationResultModel> {
     if (!initData) throw serverRefusal(400, 'Invalid or stale Telegram signature');
     return this.launch('tg12345678', this.withInvitation);
-  }
-
-  async vkAuth(launchParams: string, invitation?: string | null): Promise<AuthenticationResultModel> {
-    this.lastInvitation = invitation ?? null;
-    if (!launchParams) throw serverRefusal(400, 'Sign is invalid');
-    return this.launch('vk2308481', this.withInvitation || !!invitation);
   }
 
   async registerExternal(proof: ExternalProofModel): Promise<AuthenticationResultModel> {
@@ -97,10 +83,10 @@ export class ExternalLoginApiServiceMock implements IExternalLoginApiService {
   private signIn(code: ExternalCodeModel, automaticUserName: string): AuthenticationResultModel {
     this.lastRequest = code;
     if (!this.validCodes.has(code.code ?? '')) {
-      throw serverRefusal(400, 'Не удалось войти через Telegram или VK. Попробуйте ещё раз', 'auth.error.externalFailed');
+      throw serverRefusal(400, 'Не удалось войти через Telegram. Попробуйте ещё раз', 'auth.error.externalFailed');
     }
     if (code.existingOnly && !this.known) {
-      throw serverRefusal(404, 'Этот Telegram или VK не привязан ни к одному аккаунту', 'auth.error.loginNotLinked');
+      throw serverRefusal(404, 'Этот Telegram не привязан ни к одному аккаунту', 'auth.error.loginNotLinked');
     }
 
     return this.session(this.known ? 'masha' : automaticUserName, !this.known);

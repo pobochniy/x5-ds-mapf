@@ -28,7 +28,7 @@ import { PROFILE_SCOPES } from '../profile.scopes';
 /**
  * Логин и все способы войти своего профиля (спец. accounts, раздел 6) — в две колонки:
  * слева «Основное» (логин, почта, телефон, комментарий), справа «Вход и привязки» (пароль,
- * Telegram, VK, слияние, удаление). Логин, почта, телефон и комментарий сохраняет
+ * Telegram, слияние, удаление). Логин, почта, телефон и комментарий сохраняет
  * общая «Сохранить»; пароль — сам, у него свой вызов и свои отказы.
  *
  * Сетка — здесь, а карточки экрана, что встают под колонками, приносит хозяин через
@@ -43,7 +43,7 @@ import { PROFILE_SCOPES } from '../profile.scopes';
  *
  * Почта: подтверждена ли и «Отправить ещё раз» — `profile-email` (8.4).
  *
- * Telegram и VK — `profile-external-login`: «Привязать» уводит на площадку тем же путём,
+ * Telegram — `profile-external-login`: «Привязать» уводит на площадку тем же путём,
  * что вход (раздел 6); «Привязать» есть, только если площадка настроена на сервере.
  * Пароль без старого — в окне свежего входа через площадку (8.3).
  *
@@ -69,8 +69,8 @@ export class ProfileLoginsComponent implements OnInit {
 
   protected readonly logins = signal<AccountLoginsModel | null>(null);
 
-  /** Площадки, настроенные на сервере: без них «Привязать» вести некуда */
-  protected readonly externalEnabled = signal<Record<ExternalProvider, boolean>>({ telegram: false, vk: false });
+  /** Площадка, настроенная на сервере: без неё «Привязать» вести некуда */
+  protected readonly externalEnabled = signal<Record<ExternalProvider, boolean>>({ telegram: false });
   protected readonly loadFailed = signal(false);
   protected readonly saving = signal(false);
 
@@ -92,7 +92,7 @@ export class ProfileLoginsComponent implements OnInit {
    */
   protected readonly passwordOnly = computed(() => {
     const current = this.logins();
-    return !!current && current.hasPassword && !current.telegramLinked && !current.vkLinked && !current.emailConfirmed;
+    return !!current && current.hasPassword && !current.telegramLinked && !current.emailConfirmed;
   });
 
   private readonly userNameInput = viewChild<ElementRef<HTMLInputElement>>('userNameInput');

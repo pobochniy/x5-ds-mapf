@@ -33,22 +33,12 @@ describe('ExternalLoginApiService', () => {
     await promise;
   });
 
-  it('should send VK launch params as is together with the invitation', async () => {
-    const promise = service.vkAuth('vk_user_id=1&sign=x', 'token-1');
-
-    const req = http.expectOne('/api/Auth/VkAuth');
-    expect(req.request.body.launchParams).toBe('vk_user_id=1&sign=x');
-    expect(req.request.body.invitation).toBe('token-1');
-    req.flush(sessionDto({ token: 't', profile: profileDto(), permissionsByWorkspace: {} }));
-    await promise;
-  });
-
   /** Параметры площадок — один запрос на вкладку */
   it('should ask the server for external logins once', async () => {
     const first = service.externalLogins();
     const second = service.externalLogins();
 
-    http.expectOne('/api/Auth/ExternalLogins').flush({ telegramBotId: '1', vkAppId: '' });
+    http.expectOne('/api/Auth/ExternalLogins').flush({ telegramBotId: '1' });
     expect((await first).telegramBotId).toBe('1');
     expect(await second).toEqual(await first);
   });
@@ -60,8 +50,8 @@ describe('ExternalLoginApiService', () => {
     await expect(first).rejects.toThrow();
 
     const second = service.externalLogins();
-    http.expectOne('/api/Auth/ExternalLogins').flush({ telegramBotId: '', vkAppId: '2' });
-    expect((await second).vkAppId).toBe('2');
+    http.expectOne('/api/Auth/ExternalLogins').flush({ telegramBotId: '2' });
+    expect((await second).telegramBotId).toBe('2');
   });
 
   it('should send the proof of the fork with login and password', async () => {

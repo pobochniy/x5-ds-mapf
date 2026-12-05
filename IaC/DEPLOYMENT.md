@@ -68,7 +68,7 @@ openssl rand -hex 24   # пароль без символов, которые л
   тело — запись голоса ассистенту (до 4 МБ, `AssistantOptions:Transcription:MaxAudioBytes`);
 - Content-Security-Policy продукта и админки — `map $csp_product` в `sites/product.conf`
   и `$csp_admin` в `sites/adminka.conf`: скрипты только свои и инлайн-скрипт `index.html` по хешу, `frame-ancestors`
-  со списком площадок mini-app VK и Telegram, поэтому `X-Frame-Options` у продукта нет
+  со списком площадок mini-app Telegram, поэтому `X-Frame-Options` у продукта нет
   (у админки — `DENY`). Правка инлайн-скрипта `src/index.html` меняет хеш:
   `npm run csp:hash -- --write` в `src/X5DsMapf.Web/web` вписывает новый, `--check`
   сверяет (хук `pre-commit`, `web-tests.yml`).
@@ -171,7 +171,6 @@ workflow. Всё остальное берётся из `appsettings.json` и `a
 | `JWT_SIGNING_KEY` | `JwtOptions__SigningKey` | `openssl rand -base64 48`; короче 32 байт API не стартует |
 | `ADMIN_JWT_SIGNING_KEY` | `AdminOptions__SigningKey` | Ключ админской схемы — **другой**, чем `JWT_SIGNING_KEY`: совпадение API на старте не пропускает (`specs/admin.md`, 3.3) |
 | `TELEGRAM_BOT_TOKEN` | `Telegram__BotToken` | Токен бота — им подписан `initData` mini-app Telegram (`specs/accounts.md`, 5.6). Входу на сайте токен не нужен. Пусто — вход из mini-app Telegram закрыт |
-| `VK_MINIAPP_PRIVATE_KEY` | `VkOptions__PrivateKey` | «Защищённый ключ» mini-app VK — им VK подписывает параметры запуска (5.6). Пусто — вход из mini-app VK закрыт |
 | `SMTP_PASSWORD` | `MailOptions__Password` | Пароль SMTP-ящика `info@` у провайдера (`specs/mail.md`, 5). Провайдер без авторизации — секрет пустой. Остальные поля почты (`Host`, `Port`, `UserName`, `From`, `PublicBaseUrl`) — в `appsettings.Release.json`; пустой `Host` — почта выключена, письма только пишутся в лог |
 | `ASSISTANT_API_KEY` | `AssistantOptions__Providers__main__ApiKey` | Ключ OpenAI-совместимого поставщика модели ассистента (`specs/assistant.md`, 16 и 17). Пусто — запрос уходит без ключа, и поставщик, которому ключ нужен, ответит отказом: ход кончится строкой «модель не отозвалась» |
 
@@ -187,7 +186,6 @@ workflow. Всё остальное берётся из `appsettings.json` и `a
 | Переменная | В контейнере | Значение |
 |---|---|---|
 | `TELEGRAM_BOT_ID` | `TelegramLoginOptions__BotId` | Id бота — начало его токена до двоеточия (`123456:…` → `123456`) |
-| `VK_ID_APP_ID` | `VkIdOptions__AppId` | Id приложения «Веб» в кабинете VK ID |
 | `ASSISTANT_ENDPOINT` | `AssistantOptions__Providers__main__Endpoint` | Адрес OpenAI-совместимого API модели ассистента вместе с версией пути: `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, своя карта — `http://<хост>:<порт>/v1`. Пусто — ассистент отвечает «модель не отозвалась» |
 | `ASSISTANT_MODEL` | `AssistantOptions__SeedModels__0__Key` | Идентификатор модели у поставщика — стартовая строка справочника моделей (`specs/assistant.md`, 16.2). Заводится один раз, в **пустую** таблицу `ai_models` на старте API; дальше моделями владеет админка (раздел «Модели»), и смена переменной справочник не перепишет. Пусто — строки нет, и ассистент недоступен |
 | `ASSISTANT_TRANSCRIPTION_MODEL` | `AssistantOptions__Transcription__Model` | Модель распознавания речи у того же поставщика (`ASSISTANT_ENDPOINT`, `ASSISTANT_API_KEY`) — его `POST /audio/transcriptions` (`specs/assistant.md`, 6.2): `whisper-1`, `whisper-large-v3`. Пусто — голоса нет: кнопка микрофона в чате отвечает «распознавание речи не настроено». Цена минуты — `AssistantOptions:Transcription:CostPerMinute` в `appsettings.Release.json` (по умолчанию ноль) |
@@ -214,9 +212,9 @@ workflow. Всё остальное берётся из `appsettings.json` и `a
 Тревога «Остаток у поставщика модели ниже порога» молчит, пока там не записан платёж;
 порог — `SpendOptions:ProviderBalanceAlarm`. Дашборд — «Ассистент».
 
-**Вход через Telegram и VK** (`specs/accounts.md`, 5.1–5.6). Адреса возврата — в
-`appsettings.json` (`TelegramLoginOptions:RedirectUri`, `VkIdOptions:RedirectUri`), на домене
-проекта: `https://<домен>/auth/telegram` и `https://<домен>/auth/vk`.
+**Вход через Telegram** (`specs/accounts.md`, 5.1–5.6). Адрес возврата — в
+`appsettings.json` (`TelegramLoginOptions:RedirectUri`), на домене
+проекта: `https://<домен>/auth/telegram`.
 
 - **Telegram, сайт.** Бот — у @BotFather (`/newbot`); там же `/setdomain` — домен сайта
   (Login Widget, Allowed URLs) и адрес возврата `/auth/telegram`. Сервер в Telegram не ходит:
@@ -225,11 +223,6 @@ workflow. Всё остальное берётся из `appsettings.json` и `a
   в логе API «unknown key»: обновить копию и выкатить API.
 - **Telegram, mini-app.** У того же бота в @BotFather — Mini App (`/newapp`) с адресом
   `https://<домен>/miniapp`. Ссылка-приглашение в mini-app — `t.me/<бот>?startapp=inv_<токен без дефисов>`.
-- **VK ID, сайт.** Кабинет VK ID (`id.vk.ru`) → приложение типа «Веб»: id → `VK_ID_APP_ID`,
-  доверенный адрес возврата — `https://<домен>/auth/vk`. Секрета у входа нет — PKCE.
-- **VK, mini-app.** `vk.com/apps?act=manage` → приложение «VK Mini Apps» с адресом
-  `https://<домен>/vk`; «Защищённый ключ» → `VK_MINIAPP_PRIVATE_KEY`. Приглашение —
-  `vk.com/app<id>#inv_<токен без дефисов>`.
 
 Пароль суперпользователя Postgres секретом не нужен: `Backup Db` зовёт `pg_dump` через
 `docker exec` по сокету внутри контейнера, а там вход доверенный (раздел 10).

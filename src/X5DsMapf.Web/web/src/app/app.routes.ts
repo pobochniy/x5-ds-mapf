@@ -44,20 +44,15 @@ export const routes: Routes = [
     runGuardsAndResolvers: 'always'
   },
   {
-    // Mini-app Telegram и VK (спец. accounts, 5.6): один экран, площадку называет маршрут.
+    // Mini-app Telegram (спец. accounts, 5.6).
     // `auth` — отказы развилки приезжают кодами `auth.error.*`
     path: 'miniapp',
     data: { provider: 'telegram' },
     loadComponent: () => withScope(MINIAPP_SCOPES, import('./miniapp/miniapp.component')).then(m => m.MiniappComponent)
   },
   {
-    path: 'vk',
-    data: { provider: 'vk' },
-    loadComponent: () => withScope(MINIAPP_SCOPES, import('./miniapp/miniapp.component')).then(m => m.MiniappComponent)
-  },
-  {
     // «Добро пожаловать» (спец. accounts, 5.4) — первый экран аккаунта, заведённого
-    // через Telegram или VK; адрес из спеки, поэтому вне `auth/`
+    // через Telegram; адрес из спеки, поэтому вне `auth/`
     path: 'welcome',
     loadComponent: () => withScope(AUTH_SCOPES, import('./auth/welcome/welcome.component')).then(m => m.WelcomeComponent),
     canActivate: [signedInGuard],

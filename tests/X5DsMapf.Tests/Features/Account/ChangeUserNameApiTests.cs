@@ -93,7 +93,6 @@ public class ChangeUserNameApiTests
     [InlineData("Олег", ValidationCodes.UserNameFormat)]
     [InlineData("1oleg", ValidationCodes.UserNameFormat)]
     [InlineData("tg42", ValidationCodes.UserNameReserved)]
-    [InlineData("VK42", ValidationCodes.UserNameReserved)]
     public async Task RejectsUserNameAgainstRules(string userName, string code)
     {
         var (token, oleg) = new UserBuilder("Oleg").Please();

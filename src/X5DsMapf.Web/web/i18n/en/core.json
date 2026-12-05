@@ -71,7 +71,7 @@
     "maxItems": "At most {max}",
     "invalid": "Invalid value",
     "userNameFormat": "{min} to {max} characters: Latin letters, digits, “_” and “.”, starting with a letter",
-    "userNameReserved": "Usernames like tg123 and vk123 are reserved for automatic ones — choose another",
+    "userNameReserved": "Usernames like tg123 are reserved for automatic ones — choose another",
     "phoneFormat": "A phone number is a plus and 11 digits, e.g. +79991234567",
     "language": "Supported languages: {supported}"
   },

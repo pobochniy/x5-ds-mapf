@@ -170,9 +170,9 @@
 |---|---|---|---|
 | `''` | главная | — | `HomeComponent`; `home`, `assistant` |
 | `assistant` | чат с ассистентом (`assistant.md`, 2.2) | `signedInGuard` | `AssistantComponent`; `assistant` |
-| `miniapp`, `vk` | mini-app Telegram и VK (`accounts.md`, 5.6) | — | `MiniappComponent`; `miniapp`, `auth` |
+| `miniapp` | mini-app Telegram (`accounts.md`, 5.6) | — | `MiniappComponent`; `miniapp`, `auth` |
 | `welcome` | «Добро пожаловать» после входа площадкой (`accounts.md`, 5.4) | `signedInGuard` | `WelcomeComponent`; `auth` |
-| `auth/*` | вход, регистрация, восстановление, сброс, подтверждение почты, возврат Telegram/VK | — | `auth.routes`; `auth` |
+| `auth/*` | вход, регистрация, восстановление, сброс, подтверждение почты, возврат Telegram | — | `auth.routes`; `auth` |
 | `profile/*` | правка, аватар, слияние, удаление аккаунта, память ассистента, чужой профиль | — | `profile.routes`; `profile`, `auth` (+ `assistant` для памяти) |
 | `workspace/*` | настройки пространств, участники | `signedInGuard`; участники — ещё `rolesGuard` по `MEMBERS_PAGE_PERMISSIONS` | `workspace.routes`; `workspace`, `invite` |
 | `invite/:token` | лендинг приглашения (`authorization.md`, 6.3) | — | `InviteComponent`; `invite`, `auth` |

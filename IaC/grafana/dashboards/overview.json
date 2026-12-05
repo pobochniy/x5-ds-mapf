@@ -159,7 +159,7 @@
         "overrides": []
       },
       "options": {},
-      "description": "HttpClient: VK ID, эмбеддер по HTTP и Qdrant по gRPC (qdrantcontainer:6334); с ассистентом — модели"
+      "description": "HttpClient: эмбеддер по HTTP и Qdrant по gRPC (qdrantcontainer:6334); с ассистентом — модели"
     },
     {
       "type": "row",

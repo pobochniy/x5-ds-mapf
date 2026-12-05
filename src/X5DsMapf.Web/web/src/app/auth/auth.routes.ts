@@ -15,10 +15,5 @@ export const authRoutes: Routes = [
     path: 'telegram',
     loadComponent: () => import('./external-callback/external-callback.component').then(m => m.ExternalCallbackComponent),
     data: { provider: 'telegram' }
-  },
-  {
-    path: 'vk',
-    loadComponent: () => import('./external-callback/external-callback.component').then(m => m.ExternalCallbackComponent),
-    data: { provider: 'vk' }
   }
 ];

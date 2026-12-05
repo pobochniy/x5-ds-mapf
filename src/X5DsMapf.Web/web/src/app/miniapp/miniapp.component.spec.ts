@@ -18,9 +18,6 @@ import { loadAllScopes } from '../shared/i18n/i18n.testing';
 /** Подписанный `initData`, как его снял скрипт `index.html` из `#tgWebAppData` */
 const INIT_DATA = 'user=%7B%22id%22%3A123%7D&auth_date=1234567890&hash=test_hash';
 
-/** Параметры запуска VK — строкой, как VK дописал их к адресу `/vk` */
-const VK_LAUNCH = 'vk_app_id=51797414&vk_ts=1234567890&vk_user_id=2308481&sign=test_sign';
-
 const INVITATION = '01234567-89ab-cdef-0123-456789abcdef';
 
 describe('MiniappComponent', () => {
@@ -29,7 +26,7 @@ describe('MiniappComponent', () => {
   let api: ExternalLoginApiServiceMock;
   let router: Router;
 
-  async function render(provider: 'telegram' | 'vk', arrange: (mock: ExternalLoginApiServiceMock) => void = () => {}) {
+  async function render(provider: 'telegram', arrange: (mock: ExternalLoginApiServiceMock) => void = () => {}) {
     TestBed.configureTestingModule({
       imports: [MiniappComponent],
       providers: [
@@ -64,12 +61,12 @@ describe('MiniappComponent', () => {
     await settle();
   }
 
-  function launch(name: 'tg' | 'vk' | 'vkHash', value: string) {
+  function launch(name: 'tg', value: string) {
     sessionStorage.setItem(LAUNCH_STORAGE_PREFIX + name, value);
   }
 
   afterEach(() => {
-    for (const name of ['tg', 'vk', 'vkHash']) sessionStorage.removeItem(LAUNCH_STORAGE_PREFIX + name);
+    sessionStorage.removeItem(LAUNCH_STORAGE_PREFIX + 'tg');
     TestBed.inject(UserService).clearProfile();
   });
 
@@ -154,13 +151,11 @@ describe('MiniappComponent', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 
-  /** VK: параметры запуска строкой как есть и приглашение из фрагмента; после входа — лендинг приглашения */
-  it('should sign in from VK with the invitation of the fragment', async () => {
-    launch('vk', VK_LAUNCH);
-    launch('vkHash', `inv_${INVITATION.replace(/-/g, '')}`);
-    await render('vk');
+  /** Открыли по приглашению (`start_param` внутри `initData`) — после входа лендинг приглашения */
+  it('should sign in from Telegram with the invitation of start_param', async () => {
+    launch('tg', `user=%7B%22id%22%3A123%7D&auth_date=1234567890&start_param=inv_${INVITATION.replace(/-/g, '')}&hash=test_hash`);
+    await render('telegram', mock => mock.withInvitation = true);
 
-    expect(api.lastInvitation).toBe(INVITATION);
     expect(router.navigateByUrl).toHaveBeenCalledWith(`/invite/${INVITATION}`);
   });
 

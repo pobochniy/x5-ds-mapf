@@ -38,7 +38,6 @@ export class AccountApiServiceMock implements IAccountApiService {
     phone: null,
     comment: null,
     telegramLinked: false,
-    vkLinked: false,
     loginCount: 1,
     canSetPasswordWithoutCurrent: false,
     // Подтверждено надолго: спекам, которые проверяют не подтверждение, оно не мешает
@@ -198,15 +197,13 @@ export class AccountApiServiceMock implements IAccountApiService {
       return { logins: null, mergePreview: this.preview };
     }
 
-    const telegram = proof.provider === ExternalProviderEnum.Telegram;
-    if (telegram ? this.account.telegramLinked : this.account.vkLinked) {
+    if (this.account.telegramLinked) {
       throw serverRefusal(400, 'К аккаунту уже привязан другой вход этой площадки', 'auth.error.loginAlreadyLinked');
     }
 
     this.account = {
       ...this.account,
-      telegramLinked: this.account.telegramLinked || telegram,
-      vkLinked: this.account.vkLinked || !telegram,
+      telegramLinked: true,
       loginCount: this.account.loginCount + 1
     };
     return { logins: { ...this.account }, mergePreview: null };
@@ -216,17 +213,14 @@ export class AccountApiServiceMock implements IAccountApiService {
     await this.wait();
     this.requireFresh();
 
-    const telegram = provider === ExternalProviderEnum.Telegram;
-    const linked = telegram ? this.account.telegramLinked : this.account.vkLinked;
-    if (!linked) return { ...this.account };
+    if (!this.account.telegramLinked) return { ...this.account };
     if (this.account.loginCount <= 1) {
       throw serverRefusal(400, 'Это последний способ войти', 'auth.error.lastLogin');
     }
 
     this.account = {
       ...this.account,
-      telegramLinked: telegram ? false : this.account.telegramLinked,
-      vkLinked: telegram ? this.account.vkLinked : false,
+      telegramLinked: false,
       loginCount: this.account.loginCount - 1
     };
     return { ...this.account };
@@ -279,7 +273,7 @@ export class AccountApiServiceMock implements IAccountApiService {
 
     if (proof.external) {
       if (!proof.external.code || !this.validProofCodes.has(proof.external.code)) {
-        throw serverRefusal(400, 'Не удалось войти через Telegram или VK. Попробуйте ещё раз', 'auth.error.externalFailed');
+        throw serverRefusal(400, 'Не удалось войти через Telegram. Попробуйте ещё раз', 'auth.error.externalFailed');
       }
       return this.preview;
     }
@@ -366,7 +360,7 @@ export class AccountApiServiceMock implements IAccountApiService {
   private requireFresh(): void {
     const until = this.account.freshLoginUntilUtc;
     if (!until || Date.parse(until) <= Date.now()) {
-      throw serverRefusal(400, 'Подтвердите, что это вы: введите пароль или войдите заново через Telegram или VK',
+      throw serverRefusal(400, 'Подтвердите, что это вы: введите пароль или войдите заново через Telegram',
         'auth.error.freshLoginRequired');
     }
   }
@@ -383,7 +377,6 @@ function accountCard(userId: string, userName: string, workspaces: AccountCardMo
     registeredAtUtc: '2025-03-01T00:00:00Z',
     hasPassword: true,
     hasTelegram: false,
-    hasVk: false,
     canBeRemoved: true,
     activity: {},
     workspaces

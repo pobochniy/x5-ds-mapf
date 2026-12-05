@@ -23,7 +23,7 @@ describe('safeStorage', () => {
     expect(safeStorage.getJson(key)).toBeNull();
   });
 
-  // Фрейм mini-app VK, приватный режим: хранилище отказывает — значение живёт в памяти страницы
+  // Фрейм mini-app, приватный режим: хранилище отказывает — значение живёт в памяти страницы
   it('should keep the value in memory when the storage refuses', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('denied', 'SecurityError');

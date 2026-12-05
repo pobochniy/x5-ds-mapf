@@ -18,8 +18,8 @@ public class TelegramService(IConfiguration configuration)
                                         ?? throw new InvalidOperationException("Telegram:BotToken not configured");
 
     /// <summary>
-    /// Проверяет валидность подписи Telegram WebApp initData. Пустой токен бота — отказ,
-    /// как у <c>VkService.IsSignValid</c>: подпись ключом из пустой строки подделает любой
+    /// Проверяет валидность подписи Telegram WebApp initData. Пустой токен бота — отказ:
+    /// подпись ключом из пустой строки подделает любой
     /// </summary>
     public bool ValidateInitData(string? initData)
     {

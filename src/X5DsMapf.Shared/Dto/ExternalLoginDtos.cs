@@ -3,23 +3,16 @@ using System.ComponentModel.DataAnnotations;
 namespace X5DsMapf.Shared.Dto;
 
 /// <summary>
-/// Что площадка вернула после входа на сайте (спец. accounts, 5.2 и 5.3). Telegram —
-/// <c>id_token</c> окна входа в <see cref="Code"/> и его <c>nonce</c> в <see cref="State"/>; VK ID — код
-/// и PKCE-<see cref="Verifier"/>, который клиент хранил в <c>sessionStorage</c> до возврата
+/// Что площадка вернула после входа на сайте (спец. accounts, 5.2). Telegram —
+/// <c>id_token</c> окна входа в <see cref="Code"/> и его <c>nonce</c> в <see cref="State"/>
 /// </summary>
 public class ExternalCodeDto
 {
-    /// <summary><c>id_token</c> окна Telegram или код VK ID</summary>
+    /// <summary><c>id_token</c> окна Telegram</summary>
     public string? Code { get; set; }
 
-    /// <summary>Только VK ID: PKCE-verifier к коду. Без него VK код не обменяет</summary>
-    public string? Verifier { get; set; }
-
-    /// <summary>Только VK ID: устройство, на котором выдан код</summary>
-    public string? DeviceId { get; set; }
-
     /// <summary>
-    /// <c>state</c> входа: VK ждёт его при обмене кода, Telegram зашивает его в <c>id_token</c>
+    /// <c>state</c> входа: Telegram зашивает его в <c>id_token</c>
     /// как <c>nonce</c> — без совпадения вход не принимается
     /// </summary>
     public string? State { get; set; }
@@ -49,10 +42,6 @@ public class ExternalLoginsConfigDto
     public string TelegramBotId { get; set; } = string.Empty;
     public string TelegramAuthorizationEndpoint { get; set; } = string.Empty;
     public string TelegramRedirectUri { get; set; } = string.Empty;
-
-    public string VkAppId { get; set; } = string.Empty;
-    public string VkAuthorizationEndpoint { get; set; } = string.Empty;
-    public string VkRedirectUri { get; set; } = string.Empty;
 }
 
 /// <summary>Развилка mini-app, «Начать» — <c>Auth/RegisterExternal</c> (спец. accounts, 5.6)</summary>

@@ -206,24 +206,6 @@ public class AuthService(ApplicationContext db, WorkspaceService workspaces, Ema
     }
 
     /// <summary>
-    /// Вход через VK — с сайта (VK ID) и из mini-app. Имени пользователя VK не отдаёт —
-    /// логин сразу <c>vk&lt;id&gt;</c> (4.2). <paramref name="language"/> — у mini-app
-    /// <c>vk_language</c>: VK называет язык своего интерфейса
-    /// </summary>
-    public async Task<UserDto> GetOrRegisterUserForVk(long vkUserId, string? language, CancellationToken ct = default)
-    {
-        var known = await FindExternal(ExternalProvider.Vk, vkUserId, ct);
-        if (known != null) return known;
-
-        var profile = NewExternalProfile(
-            await userNames.Fallback(UserNameRule.ForVk(vkUserId), ct),
-            language,
-            new User { VkId = vkUserId });
-
-        return await RegisterExternal(profile, ExternalProvider.Vk, vkUserId, ct);
-    }
-
-    /// <summary>
     /// Аккаунт, к которому привязан этот вход площадки, — с отметкой входа (8.5); нет такого —
     /// <c>null</c>, и ничего не заводится: так входит восстановление доступа (8.3), а mini-app
     /// без приглашения сначала спрашивает человека (развилка 5.6)
@@ -233,15 +215,14 @@ public class AuthService(ApplicationContext db, WorkspaceService workspaces, Ema
         var profile = await db.Profiles
             .Include(x => x.User)
             .SingleOrDefaultAsync(x => provider == ExternalProvider.Telegram
-                ? x.User!.TelegramId == externalId
-                : x.User!.VkId == externalId, ct);
+                && x.User!.TelegramId == externalId, ct);
         if (profile == null) return null;
 
         return await StampLogin(profile, ct);
     }
 
     /// <summary>
-    /// Профиль аккаунта, заведённого входом через Telegram или VK: без пароля,
+    /// Профиль аккаунта, заведённого входом через Telegram: без пароля,
     /// с автоматическим логином
     /// </summary>
     private static Profile NewExternalProfile(string userName, string? language, User user)
@@ -266,8 +247,8 @@ public class AuthService(ApplicationContext db, WorkspaceService workspaces, Ema
 
     /// <summary>
     /// Сохранить аккаунт, заведённый входом площадки. Два одновременных первых входа одним
-    /// Telegram (VK) — двойной клик, две вкладки, два открытых mini-app — оба не нашли аккаунт
-    /// и оба заводят: второй падает на уникальном индексе <c>TelegramId</c> (<c>VkId</c>). Это не
+    /// Telegram — двойной клик, две вкладки, два открытых mini-app — оба не нашли аккаунт
+    /// и оба заводят: второй падает на уникальном индексе <c>TelegramId</c>. Это не
     /// ошибка, а тот же человек — он входит в аккаунт, который завёл первый (4.2)
     /// </summary>
     private async Task<UserDto> RegisterExternal(Profile profile, ExternalProvider provider, long externalId,
@@ -277,13 +258,10 @@ public class AuthService(ApplicationContext db, WorkspaceService workspaces, Ema
 
         try
         {
-            var fallback = provider == ExternalProvider.Telegram
-                ? UserNameRule.ForTelegram(externalId)
-                : UserNameRule.ForVk(externalId);
+            var fallback = UserNameRule.ForTelegram(externalId);
             await SaveExternalProfile(profile, fallback, ct);
         }
-        catch (DbUpdateException ex) when (DbErrors.IsDuplicate(ex,
-                                               provider == ExternalProvider.Telegram ? DbErrors.TelegramIdIndex : DbErrors.VkIdIndex))
+        catch (DbUpdateException ex) when (DbErrors.IsDuplicate(ex, DbErrors.TelegramIdIndex))
         {
             db.Entry(profile.User!).State = EntityState.Detached;
             db.Entry(profile).State = EntityState.Detached;

@@ -2,7 +2,7 @@ import type { ApiSchema } from '../api/generated/schema';
 import { ExternalProviderEnum } from '../enums/external-provider.enum';
 
 /** Площадки, через которые входят на сайте и в mini-app (спец. accounts, 5.1, 5.6) */
-export type ExternalProvider = 'telegram' | 'vk';
+export type ExternalProvider = 'telegram';
 
 /**
  * Зачем человека отправили на площадку: войти (или завести аккаунт), привязать этот вход
@@ -14,8 +14,7 @@ export type ExternalPurpose = 'login' | 'link' | 'recover' | 'merge';
 
 /** Площадка на проводе — числом, как `ExternalProvider` сервера */
 export const EXTERNAL_PROVIDER_CODES: Record<ExternalProvider, ExternalProviderEnum> = {
-  telegram: ExternalProviderEnum.Telegram,
-  vk: ExternalProviderEnum.Vk
+  telegram: ExternalProviderEnum.Telegram
 };
 
 /*
@@ -30,10 +29,9 @@ export const EXTERNAL_PROVIDER_CODES: Record<ExternalProvider, ExternalProviderE
 export type ExternalLoginsConfigModel = ApiSchema<'ExternalLoginsConfigDto'>;
 
 /**
- * Что вернула площадка (`Auth/TelegramLogin`, `Auth/VkId`): Telegram — `id_token` окна
- * входа в `code`, VK ID — код и PKCE-verifier.
+ * Что вернула площадка (`Auth/TelegramLogin`): `id_token` окна входа в `code`.
  *
- * - `state` — `state` входа: VK ждёт его при обмене кода, у Telegram это `nonce` внутри `id_token`;
+ * - `state` — `state` входа: у Telegram это `nonce` внутри `id_token`;
  * - `existingOnly` — только войти в существующий аккаунт (восстановление доступа, 8.3):
  *   неизвестный вход — `404 auth.error.loginNotLinked`, аккаунт не заводится
  */
@@ -41,8 +39,8 @@ export type ExternalCodeModel = ApiSchema<'ExternalCodeDto'>;
 
 /**
  * Доказательство владения входом площадки — `ExternalProofDto` сервера (спец. accounts, 6):
- * на сайте — то, что вернула площадка (`code` и прочее), в mini-app — подписанные
- * параметры запуска (`initData` Telegram, `vkLaunchParams` VK). Одно на привязку
+ * на сайте — то, что вернула площадка (`code`), в mini-app — подписанные
+ * параметры запуска (`initData` Telegram). Одно на привязку
  * (`Account/Link`), слияние (`Account/MergePreview`) и развилку mini-app
  * (`Auth/RegisterExternal`, `Auth/LogInAndLink`)
  */

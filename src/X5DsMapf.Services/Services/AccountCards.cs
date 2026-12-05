@@ -27,8 +27,7 @@ public class AccountCards(ApplicationContext db)
                 x.UserName,
                 x.User!.CreatedAtUtc,
                 HasPassword = x.User.PasswordHash != null,
-                HasTelegram = x.User.TelegramId != null,
-                HasVk = x.User.VkId != null
+                HasTelegram = x.User.TelegramId != null
             })
             .SingleAsync(ct);
 
@@ -39,7 +38,6 @@ public class AccountCards(ApplicationContext db)
             RegisteredAtUtc = account.CreatedAtUtc,
             HasPassword = account.HasPassword,
             HasTelegram = account.HasTelegram,
-            HasVk = account.HasVk,
             // Аккаунт с ролью админки удалить нельзя (раздел 10): при слиянии он может только остаться
             CanBeRemoved = !await db.UserInAdminRoles.AnyAsync(x => x.UserId == userId, ct),
             // Сколько сущностей проекта завёл сам человек — в ядре считать нечего. Точка

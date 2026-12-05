@@ -28,42 +28,15 @@ describe('ExternalLoginService', () => {
     return JSON.parse(sessionStorage.getItem(EXTERNAL_LOGIN_STORAGE_KEY)!) as PendingExternalLogin;
   }
 
-  it('should enable only the platforms the server configured', async () => {
-    api.config.vkAppId = '';
-
-    expect(await service.enabled()).toEqual({ telegram: true, vk: false });
+  it('should enable the platform the server configured', async () => {
+    expect(await service.enabled()).toEqual({ telegram: true });
   });
 
   /** Сервер не ответил — кнопок нет, а не упавшая страница входа */
   it('should enable nothing when the server does not answer', async () => {
     api.configFails = true;
 
-    expect(await service.enabled()).toEqual({ telegram: false, vk: false });
-  });
-
-  it('should send VK the PKCE challenge and remember the verifier and state', async () => {
-    let url = '';
-    vi.spyOn(service, 'redirect').mockImplementation(x => url = x);
-
-    await service.start('vk', 'login', '/invite/abc');
-
-    const pending = remembered();
-    const params = new URL(url).searchParams;
-    expect(url.startsWith('https://id.vk.ru/authorize?')).toBe(true);
-    expect(params.get('client_id')).toBe('5555555');
-    expect(params.get('state')).toBe(pending.state);
-    expect(params.get('code_challenge_method')).toBe('S256');
-    expect(params.get('code_challenge')).not.toBe(pending.verifier);
-    expect(pending.returnUrl).toBe('/invite/abc');
-  });
-
-  /** Открытый редирект через `returnUrl` уводил бы с сайта */
-  it('should keep the return address on this site', async () => {
-    vi.spyOn(service, 'redirect').mockImplementation(() => {});
-
-    await service.start('vk', 'login', '//evil.example/');
-
-    expect(remembered().returnUrl).toBe('/');
+    expect(await service.enabled()).toEqual({ telegram: false });
   });
 
   it('should hand over the Telegram token from the sign-in window with its state as nonce', async () => {
@@ -89,21 +62,39 @@ describe('ExternalLoginService', () => {
     expect(router.navigateByUrl).toHaveBeenCalledWith(`/auth/telegram?state=${encodeURIComponent(pending.state)}`);
   });
 
+  /** Открытый редирект через `returnUrl` уводил бы с сайта */
+  it('should keep the return address on this site', async () => {
+    const popup = fakePopup();
+    vi.spyOn(service, 'openPopup').mockReturnValue(popup as unknown as Window);
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+
+    const started = service.start('telegram', 'login', '//evil.example/');
+    await new Promise(resolve => setTimeout(resolve));
+    window.dispatchEvent(new MessageEvent('message', {
+      origin: 'https://oauth.telegram.org',
+      source: popup as unknown as Window,
+      data: JSON.stringify({ event: 'auth_result', result: 'id-token' })
+    }));
+    await started;
+
+    expect(remembered().returnUrl).toBe('/');
+  });
+
   it('should take the remembered login once and only with the same state', () => {
     sessionStorage.setItem(EXTERNAL_LOGIN_STORAGE_KEY, JSON.stringify({
-      provider: 'vk', purpose: 'login', state: 'st-1', verifier: 'v', returnUrl: '/'
+      provider: 'telegram', purpose: 'login', state: 'st-1', returnUrl: '/'
     }));
 
-    expect(service.take('vk', 'st-1')?.verifier).toBe('v');
-    expect(service.take('vk', 'st-1')).toBeNull();
+    expect(service.take('telegram', 'st-1')?.state).toBe('st-1');
+    expect(service.take('telegram', 'st-1')).toBeNull();
   });
 
   it('should refuse a return with another state', () => {
     sessionStorage.setItem(EXTERNAL_LOGIN_STORAGE_KEY, JSON.stringify({
-      provider: 'vk', purpose: 'login', state: 'st-1', verifier: 'v', returnUrl: '/'
+      provider: 'telegram', purpose: 'login', state: 'st-1', returnUrl: '/'
     }));
 
-    expect(service.take('vk', 'st-2')).toBeNull();
+    expect(service.take('telegram', 'st-2')).toBeNull();
   });
 });
 

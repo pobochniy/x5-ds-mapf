@@ -3,6 +3,5 @@
  * раздел 3). Значения только в конец
  */
 export enum ExternalProviderEnum {
-  Telegram = 1,
-  Vk = 2
+  Telegram = 1
 }

@@ -6,7 +6,7 @@ import { ExternalCodeModel, ExternalLoginsConfigModel, ExternalProofModel } from
 import { injectI18n } from '../i18n/inject-i18n';
 
 /**
- * Вход через Telegram и VK (спец. accounts, 5): параметры площадок, вход с сайта и вход
+ * Вход через Telegram (спец. accounts, 5): параметры площадок, вход с сайта и вход
  * из mini-app. Отдельно от `AuthApiService`: экраны входа через площадки
  * ленивые, и их код уезжает в свои чанки (`tech-debt/bundle.md`). Сессию раскладывает
  * экран — `UserService.applySession`. Заводится вместе с `external-login-api.service.mock.ts`.
@@ -19,11 +19,7 @@ export interface IExternalLoginApiService {
 
   telegramLogin(code: ExternalCodeModel): Promise<AuthenticationResultModel>;
 
-  vkId(code: ExternalCodeModel): Promise<AuthenticationResultModel>;
-
   telegramAuth(initData: string): Promise<AuthenticationResultModel>;
-
-  vkAuth(launchParams: string, invitation?: string | null): Promise<AuthenticationResultModel>;
 
   registerExternal(proof: ExternalProofModel): Promise<AuthenticationResultModel>;
 
@@ -58,29 +54,12 @@ export class ExternalLoginApiService extends BaseApiService implements IExternal
     return this.post<AuthenticationResultModel>('TelegramLogin', { ...code, language: this.i18n.lang() });
   }
 
-  /** Вход и регистрация через VK ID (5.3): код и PKCE-verifier меняет на пользователя сервер */
-  vkId(code: ExternalCodeModel): Promise<AuthenticationResultModel> {
-    return this.post<AuthenticationResultModel>('VkId', { ...code, language: this.i18n.lang() });
-  }
-
   /**
    * Вход из mini-app Telegram по подписанному `initData` (5.6). Неизвестный Telegram без
    * приглашения — `404 auth.error.unknownLogin`: аккаунт не заводится, экран показывает развилку
    */
   telegramAuth(initData: string): Promise<AuthenticationResultModel> {
     return this.post<AuthenticationResultModel>('TelegramAuth', { initData, language: this.i18n.lang() });
-  }
-
-  /**
-   * Вход из mini-app VK по параметрам запуска строкой, как есть (5.6). Приглашение из
-   * фрагмента VK не подписывает — сервер верит только живому приглашению с этим токеном
-   */
-  vkAuth(launchParams: string, invitation?: string | null): Promise<AuthenticationResultModel> {
-    return this.post<AuthenticationResultModel>('VkAuth', {
-      launchParams,
-      invitation: invitation ?? null,
-      language: this.i18n.lang()
-    });
   }
 
   /** Развилка mini-app, «Начать» (5.6): завести аккаунт тем же подписанным входом */
@@ -90,7 +69,7 @@ export class ExternalLoginApiService extends BaseApiService implements IExternal
 
   /**
    * Развилка mini-app, «У меня уже есть аккаунт» (5.6): войти логином и паролем и привязать
-   * этот Telegram (VK) одним вызовом. Неверная пара — `422`, как у входа; вход уже у другого
+   * этот Telegram одним вызовом. Неверная пара — `422`, как у входа; вход уже у другого
    * аккаунта — привязки нет, в ответе сессия по паролю и `mergePreview` (спец. accounts, 7.1)
    */
   logInAndLink(login: string, password: string, proof: ExternalProofModel): Promise<AuthenticationResultModel> {

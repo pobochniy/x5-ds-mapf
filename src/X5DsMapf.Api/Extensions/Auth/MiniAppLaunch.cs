@@ -1,5 +1,4 @@
 using System.Web;
-using X5DsMapf.Services.Interfaces;
 using X5DsMapf.Services.Services;
 using X5DsMapf.Shared.Options;
 using Microsoft.Extensions.Options;
@@ -19,7 +18,6 @@ namespace X5DsMapf.Api.Extensions.Auth;
 /// </summary>
 public class MiniAppLaunch(
     TelegramService telegram,
-    IVkService vk,
     IOptions<AccountOptions> options,
     IWebHostEnvironment environment,
     ILogger<MiniAppLaunch> logger)
@@ -72,40 +70,6 @@ public class MiniAppLaunch(
     /// </summary>
     public static bool HasInvitation(string initData) =>
         HttpUtility.ParseQueryString(initData)["start_param"]?.StartsWith("inv_", StringComparison.Ordinal) == true;
-
-    /// <summary>
-    /// Пользователь VK из параметров запуска; подпись не та или устарела — <c>null</c>.
-    /// Подпись проверяется по строке как есть — разбор на поля и сборка обратно теряли бы
-    /// параметры, о которых мы не знаем
-    /// </summary>
-    public VkUser? Vk(string? launchParams)
-    {
-        if (string.IsNullOrEmpty(launchParams)) return null;
-        launchParams = launchParams.TrimStart('?');
-
-        if (!vk.IsSignValid(launchParams))
-        {
-            logger.LogWarning("VK launch params signature is invalid");
-            return null;
-        }
-
-        var query = HttpUtility.ParseQueryString(launchParams);
-        if (!long.TryParse(query["vk_ts"], out var ts) || !IsFresh(ts))
-        {
-            logger.LogWarning("VK launch params are stale: vk_ts={Ts}", query["vk_ts"]);
-            return null;
-        }
-
-        if (!long.TryParse(query["vk_user_id"], out var userId) || userId <= 0) return null;
-
-        return new VkUser(userId, query["vk_language"], SignedAt(ts));
-    }
-
-    /// <summary>
-    /// Пользователь mini-app VK, язык его интерфейса VK и время подписи
-    /// (<c>vk_ts</c>) — от него считается свежесть входа (спец. accounts, 8.3)
-    /// </summary>
-    public record VkUser(long Id, string? Language, DateTimeOffset SignedAt);
 
     private static DateTimeOffset SignedAt(long unixSeconds) =>
         unixSeconds is >= 0 and <= 253402300799 ? DateTimeOffset.FromUnixTimeSeconds(unixSeconds) : DateTimeOffset.UnixEpoch;

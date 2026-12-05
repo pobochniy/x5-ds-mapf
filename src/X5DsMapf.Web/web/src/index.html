@@ -11,12 +11,12 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/x-icon" href="favicon.ico" sizes="any">
   <script>
-    // Параметры запуска mini-app Telegram и VK (спец. accounts, 5.6) снимаются до старта
-    // Angular: роутер, нормализуя адрес, выкидывает и фрагмент с `tgWebAppData`,
-    // и строку запроса с `vk_*` — к моменту, когда проснулся бы экран входа, их уже нет.
+    // Параметры запуска mini-app Telegram (спец. accounts, 5.6) снимаются до старта
+    // Angular: роутер, нормализуя адрес, выкидывает фрагмент с `tgWebAppData` —
+    // к моменту, когда проснулся бы экран входа, его уже нет.
     // Кладутся в память страницы и в `sessionStorage` (после перезагрузки адрес уже другой).
-    // Хранилище — под `try`: стороннему фрейму VK его могут не дать. Читает это
-    // `launch-params.ts`. SDK площадок не грузятся: подписи из адреса входу достаточно
+    // Хранилище — под `try`: стороннему фрейму его могут не дать. Читает это
+    // `launch-params.ts`. SDK площадки не грузятся: подписи из адреса входу достаточно
     (function () {
       var launch = {};
       try {
@@ -24,14 +24,6 @@
         if (path === '/miniapp' || path.indexOf('/miniapp/') === 0) {
           var tg = new URLSearchParams(location.hash.slice(1)).get('tgWebAppData');
           if (tg) launch.tg = tg;
-        }
-        if (path === '/vk' || path.indexOf('/vk/') === 0) {
-          var query = new URLSearchParams(location.search);
-          if (query.has('vk_user_id') && query.has('sign')) {
-            launch.vk = location.search.slice(1);
-            // Фрагмент `vk.com/app<id>#inv_…` — приглашение
-            launch.vkHash = location.hash.slice(1);
-          }
         }
       } catch (e) { /* без параметров — обычный сайт */ }
       window.__x5dsmapfLaunch = launch;

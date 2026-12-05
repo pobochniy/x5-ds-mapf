@@ -90,7 +90,7 @@ describe('ProfileLoginsComponent', () => {
     expect(el.querySelector<HTMLInputElement>('#userName')!.value).toBe('tester');
   });
 
-  it('should show the main block with the login, password state and unlinked Telegram and VK', async () => {
+  it('should show the main block with the login, password state and unlinked Telegram', async () => {
     await setup();
 
     expect(el.querySelector('.card-header')!.textContent).toContain('Основное');
@@ -98,7 +98,6 @@ describe('ProfileLoginsComponent', () => {
     expect(el.querySelector('#password-state')!.textContent).toContain('Задан');
     expect(el.querySelector('#email-state')!.textContent).toContain('Почта подтверждена');
     expect(el.querySelector('#telegram-row')!.textContent).toContain('Не привязан');
-    expect(el.querySelector('#vk-row')!.textContent).toContain('Не привязан');
   });
 
   it('should change the user name and take the new session', async () => {
@@ -128,7 +127,7 @@ describe('ProfileLoginsComponent', () => {
 
     await save();
 
-    expect(el.textContent).toContain('Логины вида tg123 и vk123 заняты под автоматические');
+    expect(el.textContent).toContain('Логины вида tg123 заняты под автоматические');
     expect(api.account.userName).toBe('tester');
   });
 
@@ -177,7 +176,7 @@ describe('ProfileLoginsComponent', () => {
       mock.account = { ...mock.account, emailConfirmed: false };
     });
 
-    expect(el.querySelector('#password-only-banner')!.textContent).toContain('Привяжите Telegram, VK или подтвердите почту');
+    expect(el.querySelector('#password-only-banner')!.textContent).toContain('Привяжите Telegram или подтвердите почту');
   });
 
   it('should show the email as not confirmed after changing it', async () => {
@@ -222,12 +221,11 @@ describe('ProfileLoginsComponent', () => {
     expect(el.querySelector('#email-confirmed')).toBeNull();
   });
 
-  /** Площадки настроены — «Привязать» у непривязанных (раздел 6) */
-  it('should offer linking Telegram and VK configured on the server', async () => {
+  /** Площадка настроена — «Привязать» у непривязанной (раздел 6) */
+  it('should offer linking Telegram configured on the server', async () => {
     await setup();
 
     expect(el.querySelector('#telegram-link')).not.toBeNull();
-    expect(el.querySelector('#vk-link')).not.toBeNull();
   });
 
   /** Отвязка — блок «Основное» перерисовывается ответом сервера */
@@ -301,10 +299,10 @@ describe('ProfileLoginsComponent', () => {
     it('should ask before unlinking', async () => {
       await setup(mock => {
         stale(mock);
-        mock.account = { ...mock.account, telegramLinked: true, vkLinked: true, loginCount: 3 };
+        mock.account = { ...mock.account, telegramLinked: true, loginCount: 2 };
       });
 
-      el.querySelector<HTMLButtonElement>('#vk-unlink')!.click();
+      el.querySelector<HTMLButtonElement>('#telegram-unlink')!.click();
       await render();
       expect(el.querySelector('#fresh-login')).not.toBeNull();
 
@@ -313,7 +311,7 @@ describe('ProfileLoginsComponent', () => {
       await render();
       await render();
 
-      expect(api.account.vkLinked).toBe(false);
+      expect(api.account.telegramLinked).toBe(false);
     });
 
     /** Привязка спрашивает до ухода на площадку: её код одноразовый */
@@ -331,31 +329,29 @@ describe('ProfileLoginsComponent', () => {
     /** Окно закрылось по дороге — сервер отказал, подтверждение спрашивается ещё раз */
     it('should ask again when the server refuses a stale window', async () => {
       await setup(mock => {
-        mock.account = { ...mock.account, telegramLinked: true, vkLinked: true, loginCount: 3 };
+        mock.account = { ...mock.account, telegramLinked: true, loginCount: 2 };
       });
       api.account = { ...api.account, freshLoginUntilUtc: null };
 
-      el.querySelector<HTMLButtonElement>('#vk-unlink')!.click();
+      el.querySelector<HTMLButtonElement>('#telegram-unlink')!.click();
       await render();
 
       expect(el.querySelector('#fresh-login')).not.toBeNull();
-      expect(api.account.vkLinked).toBe(true);
+      expect(api.account.telegramLinked).toBe(true);
     });
 
     /** Без пароля подтвердить можно только новым входом через привязанную площадку */
     it('should offer to sign in again when there is no password', async () => {
       await setup(mock => {
         stale(mock);
-        mock.account = { ...mock.account, hasPassword: false, telegramLinked: true, vkLinked: true, loginCount: 2 };
+        mock.account = { ...mock.account, hasPassword: false, telegramLinked: true, loginCount: 1 };
       });
-
-      el.querySelector<HTMLButtonElement>('#vk-unlink')!.click();
-      await render();
+      type('email', 'new@example.com');
+      await save();
 
       expect(el.querySelector('#fresh-password')).toBeNull();
       expect(el.querySelector('#fresh-login')!.textContent).toContain('Пароля у аккаунта нет');
       expect(el.querySelector('#fresh-telegram')).not.toBeNull();
-      expect(el.querySelector('#fresh-vk')).not.toBeNull();
     });
   });
 });

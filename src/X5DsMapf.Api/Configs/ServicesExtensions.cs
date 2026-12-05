@@ -22,10 +22,8 @@ using X5DsMapf.Services.Assistant.Tools;
 using X5DsMapf.Services.Assistant.Transcription;
 using X5DsMapf.Services.Billing;
 using X5DsMapf.Services.Commands;
-using X5DsMapf.Services.Interfaces;
 using X5DsMapf.Services.LocalQueueHandlers;
 using X5DsMapf.Services.Mail;
-using X5DsMapf.Services.Options;
 using X5DsMapf.Services.Help;
 using X5DsMapf.Services.Qdrant;
 using X5DsMapf.Services.Qdrant.Migrations;
@@ -68,9 +66,7 @@ public static class ServicesExtensions
     private static IServiceCollection AddAppOptions(this IServiceCollection services, IConfiguration config)
     {
         services.AddOptions<JwtOptions>().Bind(config.GetSection("JwtOptions"));
-        services.AddOptions<VkOptions>().Bind(config.GetSection("VkOptions"));
         services.AddOptions<TelegramLoginOptions>().Bind(config.GetSection("TelegramLoginOptions"));
-        services.AddOptions<VkIdOptions>().Bind(config.GetSection("VkIdOptions"));
         services.AddOptions<AccountOptions>().Bind(config.GetSection("AccountOptions"));
         services.AddOptions<MailOptions>().Bind(config.GetSection("MailOptions"));
         services.AddOptions<AdminOptions>().Bind(config.GetSection("AdminOptions"));
@@ -152,14 +148,10 @@ public static class ServicesExtensions
         // общий для входа в админку и проверок пароля в продукте (спец. admin, 3.3; accounts, 8.1)
         services.AddSingleton<LoginLimiter>();
 
-        // Входы площадок (спец. accounts, 5.2, 5.3, 5.6): Telegram на сайте проверяется копией
-        // ключей без сети, VK ID — обменом кода; HTTP-клиент VK — из фабрики, тесты подменяют
-        // его обработчик. Mini-app — подписью параметров запуска (`MiniAppLaunch`)
+        // Входы площадок (спец. accounts, 5.2, 5.6): Telegram на сайте проверяется копией
+        // ключей без сети. Mini-app — подписью параметров запуска (`MiniAppLaunch`)
         services.AddTransient<TelegramLogin>();
         services.AddSingleton<TelegramTokenReplay>();
-        // Таймаут свой, а не 100 секунд по умолчанию: на входе человек ждёт у кнопки,
-        // а зависший запрос держит поток и соединение
-        services.AddHttpClient<VkId>(x => x.Timeout = TimeSpan.FromSeconds(10));
         services.AddTransient<MiniAppLaunch>();
         services.AddTransient<ExternalProof>();
 
@@ -433,7 +425,6 @@ public static class ServicesExtensions
         services.AddTransient<AdminAccessLogService>();
         services.AddTransient<DialogEvaluationService>();
         services.AddTransient<TelegramService>();
-        services.AddTransient<IVkService, VkService>();
 
         // Суточная чистка приглашений — в пространства и в админку, — заброшенных пространств
         // и трасс ассистента (спец. authorization, 6.2 и 8; admin, 3.4; assistant, 13.1)

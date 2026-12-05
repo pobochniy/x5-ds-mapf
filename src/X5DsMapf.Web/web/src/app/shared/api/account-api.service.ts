@@ -113,7 +113,7 @@ export class AccountApiService extends BaseApiService implements IAccountApiServ
   }
 
   /**
-   * Привязать Telegram или VK (раздел 6) — тем же доказательством, что вход. Другой вход этой
+   * Привязать Telegram (раздел 6) — тем же доказательством, что вход. Другой вход этой
    * площадки уже привязан — `400 auth.error.loginAlreadyLinked`; без свежего входа (8.6) —
    * `400 auth.error.freshLoginRequired`. Ответ — блок «Основное», а если вход принадлежит
    * другому аккаунту — вместо привязки просмотр слияния (7.1)

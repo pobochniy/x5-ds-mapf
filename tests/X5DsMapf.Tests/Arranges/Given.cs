@@ -18,8 +18,8 @@ public static class Given
     /// Общая база для нескольких клиентов одного теста (свой и чужой участник);
     /// по умолчанию — своя на каждый вызов
     /// </param>
-    /// <param name="settings">Настройки поверх тестовых — площадка входа (<c>FakeVkId.Settings</c>)</param>
-    /// <param name="configureServices">Подмены сервисов — HTTP-клиент VK ID (<c>FakeVkId.Services</c>)</param>
+    /// <param name="settings">Настройки поверх тестовых</param>
+    /// <param name="configureServices">Подмены сервисов</param>
     public static async Task<(HttpClient client, ApplicationContext db)> ApiClient(
         Action<ApplicationContext>? dbArrange = null,
         string? token = null,

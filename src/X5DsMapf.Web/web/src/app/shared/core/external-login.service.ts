@@ -8,14 +8,13 @@ import { safeStorage } from './safe-storage';
 export const EXTERNAL_LOGIN_STORAGE_KEY = 'x5dsmapf.externalLogin';
 
 /**
- * Что запомнили перед уходом на площадку — `state`, PKCE-verifier (только VK) и куда вернуться.
+ * Что запомнили перед уходом на площадку — `state` и куда вернуться.
  * Telegram сюда же кладёт `id_token` из окна входа — или `null`, если Telegram отказал
  */
 export interface PendingExternalLogin {
   provider: ExternalProvider;
   purpose: ExternalPurpose;
   state: string;
-  verifier: string;
   returnUrl: string;
   idToken?: string | null;
 }
@@ -24,21 +23,18 @@ export interface PendingExternalLogin {
 const TELEGRAM_POPUP_FEATURES = 'width=550,height=650,status=0,location=0,menubar=0,toolbar=0';
 
 /**
- * Вход через Telegram и VK ID на сайте (спец. accounts, 5). Один каркас на обе площадки
- * и на все назначения: вход, привязку в профиле (раздел 6) и восстановление доступа (8.3).
- * SDK площадок не подключаются: окно Telegram и адрес VK ID собираются здесь же.
+ * Вход через Telegram на сайте (спец. accounts, 5). Один каркас на все назначения:
+ * вход, привязку в профиле (раздел 6) и восстановление доступа (8.3).
+ * SDK площадки не подключается: окно Telegram собирается здесь же.
  *
  * Telegram — «Log In with Telegram» во всплывающем окне: окно присылает странице
  * `id_token` сообщением (`postMessage`), и сервер проверяет его сам, без запросов
  * в Telegram. `state` уходит окну как `nonce` и возвращается внутри подписанного токена.
- * VK ID — переход во всё окно, код и PKCE.
  *
- * Перед уходом на площадку `state`, `verifier` и адрес «откуда начинали» ложатся
+ * Перед уходом на площадку `state` и адрес «откуда начинали» ложатся
  * в `sessionStorage`: в памяти они не пережили бы перезагрузку страницы возвратом (5.4).
- * Страница возврата (`/auth/telegram`, `/auth/vk`) забирает их ровно один раз — `take` —
- * и сверяет `state`: чужой возврат (подделанная ссылка) не совпадёт. Telegram на неё
- * не возвращает — туда ведёт сама страница, получив токен, чтобы вход и привязка шли
- * одним путём для обеих площадок
+ * Страница возврата (`/auth/telegram`) забирает их ровно один раз — `take` —
+ * и сверяет `state`: чужой возврат (подделанная ссылка) не совпадёт
  */
 @Injectable({ providedIn: 'root' })
 export class ExternalLoginService {
@@ -48,9 +44,9 @@ export class ExternalLoginService {
   async enabled(): Promise<Record<ExternalProvider, boolean>> {
     try {
       const config = await this.api.externalLogins();
-      return { telegram: !!config.telegramBotId, vk: !!config.vkAppId };
+      return { telegram: !!config.telegramBotId };
     } catch {
-      return { telegram: false, vk: false };
+      return { telegram: false };
     }
   }
 
@@ -70,15 +66,9 @@ export class ExternalLoginService {
 
     try {
       const config = await this.api.externalLogins();
-      const verifier = randomToken();
       const state = randomToken();
 
-      const pending: PendingExternalLogin = { provider, purpose, state, verifier, returnUrl: safeReturnUrl(returnUrl) };
-      if (provider === 'vk') {
-        safeStorage.setJson(EXTERNAL_LOGIN_STORAGE_KEY, pending, 'session');
-        this.redirect(vkAuthorizeUrl(config, state, await challenge(verifier)));
-        return;
-      }
+      const pending: PendingExternalLogin = { provider, purpose, state, returnUrl: safeReturnUrl(returnUrl) };
 
       // `popup` есть: без окна Telegram вышли выше
       const result = await telegramPopup(popup!, config, state);
@@ -102,11 +92,6 @@ export class ExternalLoginService {
 
     if (!pending || pending.provider !== provider) return null;
     return state && pending.state === state ? pending : null;
-  }
-
-  /** Переход на площадку — отдельным методом, чтобы спека могла его перехватить */
-  redirect(url: string): void {
-    window.location.assign(url);
   }
 
   /** Пустое окно под вход Telegram — отдельным методом, чтобы спека могла его подменить */
@@ -165,34 +150,16 @@ function telegramPopup(popup: Window, config: ExternalLoginsConfigModel, state: 
   });
 }
 
-function vkAuthorizeUrl(config: ExternalLoginsConfigModel, state: string, codeChallenge: string): string {
-  const params = new URLSearchParams({
-    client_id: config.vkAppId,
-    redirect_uri: config.vkRedirectUri,
-    response_type: 'code',
-    scope: 'vkid.personal_info',
-    state,
-    code_challenge: codeChallenge,
-    code_challenge_method: 'S256'
-  });
-  return `${config.vkAuthorizationEndpoint}?${params.toString()}`;
-}
-
 /** Только свой адрес: открытый редирект через `returnUrl` уводил бы с сайта */
 function safeReturnUrl(url: string): string {
   return url.startsWith('/') && !url.startsWith('//') ? url : '/';
 }
 
-/** 32 случайных байта в base64url — и для verifier, и для state */
+/** 32 случайных байта в base64url — для state */
 function randomToken(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
   return base64Url(bytes);
-}
-
-async function challenge(verifier: string): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-  return base64Url(new Uint8Array(digest));
 }
 
 function base64Url(bytes: Uint8Array): string {

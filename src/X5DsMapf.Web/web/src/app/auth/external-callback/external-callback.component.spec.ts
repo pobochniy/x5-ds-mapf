@@ -61,7 +61,7 @@ describe('ExternalCallbackComponent', () => {
 
   function remember(pending: Partial<PendingExternalLogin> = {}): void {
     sessionStorage.setItem(EXTERNAL_LOGIN_STORAGE_KEY, JSON.stringify({
-      provider: 'telegram', purpose: 'login', state: 'st-1', verifier: 'ver-1', returnUrl: '/', ...pending
+      provider: 'telegram', purpose: 'login', state: 'st-1', returnUrl: '/', ...pending
     }));
   }
 
@@ -71,19 +71,11 @@ describe('ExternalCallbackComponent', () => {
     localStorage.removeItem(SESSION_KEY);
   });
 
-  it('should exchange the VK code with the remembered verifier', async () => {
-    remember({ provider: 'vk' });
-    await render({ code: 'good-code', state: 'st-1', device_id: 'dev-1' }, 'vk', false, () => api.known = true);
-
-    expect(api.lastRequest).toEqual(expect.objectContaining({ code: 'good-code', verifier: 'ver-1', deviceId: 'dev-1' }));
-    expect(router.navigateByUrl).toHaveBeenCalledWith('/', { replaceUrl: true });
-  });
-
   it('should send the Telegram token with the state it was issued for', async () => {
     remember({ idToken: 'good-code' });
     await render({ state: 'st-1' }, 'telegram', false, () => api.known = true);
 
-    expect(api.lastRequest).toEqual(expect.objectContaining({ code: 'good-code', state: 'st-1', verifier: null }));
+    expect(api.lastRequest).toEqual(expect.objectContaining({ code: 'good-code', state: 'st-1' }));
     expect(TestBed.inject(TokenService).Token).toBe('external-token');
   });
 
@@ -114,9 +106,9 @@ describe('ExternalCallbackComponent', () => {
   });
 
   it('should refuse a return with a foreign state', async () => {
-    remember({ provider: 'vk' });
+    remember({ idToken: 'good-code' });
 
-    const el = await render({ code: 'good-code', state: 'st-2' }, 'vk');
+    const el = await render({ state: 'st-2' });
 
     expect(api.lastRequest).toBeNull();
     expect(el.querySelector('#external-error')).not.toBeNull();
@@ -137,29 +129,29 @@ describe('ExternalCallbackComponent', () => {
 
     const el = await render({ state: 'st-1' });
 
-    expect(el.querySelector('#external-error')?.textContent).toContain('Не удалось войти через Telegram или VK');
+    expect(el.querySelector('#external-error')?.textContent).toContain('Не удалось войти через Telegram');
   });
 
   /** Привязка из профиля (раздел 6): тот же код уходит в `Account/Link`, и человек возвращается в профиль */
   it('should link the login to the signed-in account', async () => {
-    remember({ provider: 'vk', purpose: 'link', returnUrl: '/profile/edit' });
+    remember({ purpose: 'link', returnUrl: '/profile/edit', idToken: 'good-code' });
 
-    await render({ code: 'good-code', state: 'st-1', device_id: 'dev-1' }, 'vk', true);
+    await render({ state: 'st-1' }, 'telegram', true);
 
-    expect(account.account.vkLinked).toBe(true);
-    expect(account.linkedProof).toEqual(expect.objectContaining({ provider: ExternalProviderEnum.Vk, code: 'good-code' }));
+    expect(account.account.telegramLinked).toBe(true);
+    expect(account.linkedProof).toEqual(expect.objectContaining({ provider: ExternalProviderEnum.Telegram, code: 'good-code' }));
     expect(api.lastRequest).toBeNull();
     expect(router.navigateByUrl).toHaveBeenCalledWith('/profile/edit', { replaceUrl: true });
   });
 
   /** Вход чужого аккаунта — привязки нет, сервер отдал просмотр слияния (7.1): на экран слияния */
   it('should open the merge screen when the login belongs to another account', async () => {
-    remember({ provider: 'vk', purpose: 'link', returnUrl: '/profile/edit' });
+    remember({ purpose: 'link', returnUrl: '/profile/edit', idToken: 'good-code' });
 
-    await render({ code: 'good-code', state: 'st-1', device_id: 'dev-1' }, 'vk', true,
-      () => account.takenExternal.add(ExternalProviderEnum.Vk));
+    await render({ state: 'st-1' }, 'telegram', true,
+      () => account.takenExternal.add(ExternalProviderEnum.Telegram));
 
-    expect(account.account.vkLinked).toBe(false);
+    expect(account.account.telegramLinked).toBe(false);
     expect(TestBed.inject(MergeStateService).preview()?.ticket).toBe('ticket-1');
     expect(router.navigateByUrl).toHaveBeenCalledWith('/profile/merge', { replaceUrl: true });
   });
@@ -181,7 +173,7 @@ describe('ExternalCallbackComponent', () => {
 
     const el = await render({ state: 'st-1' }, 'telegram', true);
 
-    expect(el.querySelector('#external-error')?.textContent).toContain('Не удалось войти через Telegram или VK');
+    expect(el.querySelector('#external-error')?.textContent).toContain('Не удалось войти через Telegram');
     expect(el.querySelector('#external-back')?.getAttribute('href')).toBe('/profile/edit');
   });
 });

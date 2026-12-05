@@ -35,7 +35,7 @@ public class TelegramAuthUnitTests
         .Build());
 
     /// <summary>
-    /// Пустой токен бота — отказ, как у VK (<c>VkService.IsSignValid</c>): подпись ключом из
+    /// Пустой токен бота — отказ: подпись ключом из
     /// пустой строки посчитает кто угодно
     /// </summary>
     [Fact]

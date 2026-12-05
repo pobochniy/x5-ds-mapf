@@ -46,25 +46,23 @@ export class MergeComponent implements OnInit {
   protected readonly kept = computed(() => this.accounts().find(x => x.userId === this.keepId()) ?? null);
   protected readonly removed = computed(() => this.keepId() ? this.accounts().find(x => x.userId !== this.keepId()) ?? null : null);
 
-  /** Telegram и VK удаляемого переходят, только если у остающегося место свободно (7.2) */
+  /** Telegram удаляемого переходит, только если у остающегося место свободно (7.2) */
   protected readonly movingLogins = computed(() => {
     const kept = this.kept();
     const removed = this.removed();
     if (!kept || !removed) return [];
     return [
-      removed.hasTelegram && !kept.hasTelegram ? 'Telegram' : null,
-      removed.hasVk && !kept.hasVk ? 'VK' : null
+      removed.hasTelegram && !kept.hasTelegram ? 'Telegram' : null
     ].filter((x): x is string => !!x);
   });
 
-  /** Telegram и VK удаляемого, чьё место у остающегося занято, пропадают вместе с ним (7.2) */
+  /** Telegram удаляемого, чьё место у остающегося занято, пропадает вместе с ним (7.2) */
   protected readonly droppedLogins = computed(() => {
     const kept = this.kept();
     const removed = this.removed();
     if (!kept || !removed) return [];
     return [
-      removed.hasTelegram && kept.hasTelegram ? 'Telegram' : null,
-      removed.hasVk && kept.hasVk ? 'VK' : null
+      removed.hasTelegram && kept.hasTelegram ? 'Telegram' : null
     ].filter((x): x is string => !!x);
   });
 
@@ -82,8 +80,7 @@ export class MergeComponent implements OnInit {
   protected logins(card: AccountCardModel): string {
     const ways = [
       card.hasPassword ? this.i18n.t('profile.merge.password') : null,
-      card.hasTelegram ? 'Telegram' : null,
-      card.hasVk ? 'VK' : null
+      card.hasTelegram ? 'Telegram' : null
     ].filter((x): x is string => !!x);
     return ways.length ? ways.join(', ') : this.i18n.t('profile.merge.noLogins');
   }

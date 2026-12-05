@@ -56,7 +56,7 @@ public class UserBuilder
     }
 
     /// <summary>
-    /// Аккаунт без пароля — как пришедший из Telegram или VK (спец. accounts, раздел 3):
+    /// Аккаунт без пароля — как пришедший из Telegram (спец. accounts, раздел 3):
     /// паролем не войти, клиент — с готовым токеном (<c>TestSession</c>)
     /// </summary>
     public UserBuilder WithoutPassword()
@@ -80,13 +80,6 @@ public class UserBuilder
     public UserBuilder WithTelegram(long telegramId)
     {
         _profile.User!.TelegramId = telegramId;
-        return this;
-    }
-
-    /// <summary>Привязанный VK (спец. accounts, раздел 3)</summary>
-    public UserBuilder WithVk(long vkId)
-    {
-        _profile.User!.VkId = vkId;
         return this;
     }
 

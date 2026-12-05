@@ -88,13 +88,9 @@
                               (changed)="reload()"></profile-password>
           </div>
 
-          <!-- Привязка — тем же окном Telegram или VK ID, что вход (раздел 6) -->
+          <!-- Привязка — тем же окном Telegram, что вход (раздел 6) -->
           <div class="list-group-item py-3" id="telegram-row">
             <profile-external-login provider="telegram" [logins]="current" [enabled]="externalEnabled().telegram"
-                                    (changed)="logins.set($event)"></profile-external-login>
-          </div>
-          <div class="list-group-item py-3" id="vk-row">
-            <profile-external-login provider="vk" [logins]="current" [enabled]="externalEnabled().vk"
                                     (changed)="logins.set($event)"></profile-external-login>
           </div>
 

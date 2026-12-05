@@ -1,5 +1,4 @@
 using X5DsMapf.Api.Extensions.Auth;
-using X5DsMapf.Services.Interfaces;
 using X5DsMapf.Services.Services;
 using X5DsMapf.Shared.Options;
 using X5DsMapf.Tests.EntityBuilders;
@@ -20,27 +19,20 @@ public class MiniAppLaunchUnitTests
 {
     private const string BotToken = "123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11";
 
-    private static MiniAppLaunch Launch(bool vkSignValid = true)
+    private static MiniAppLaunch Launch()
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Telegram:BotToken"] = BotToken })
             .Build();
-        var vk = new Mock<IVkService>();
-        vk.Setup(x => x.IsSignValid(It.IsAny<string>())).Returns(vkSignValid);
         var environment = new Mock<IWebHostEnvironment>();
         environment.SetupGet(x => x.EnvironmentName).Returns("Release");
 
         return new MiniAppLaunch(
             new TelegramService(configuration),
-            vk.Object,
             Options.Create(new AccountOptions()),
             environment.Object,
             NullLogger<MiniAppLaunch>.Instance);
     }
-
-    private static string VkLaunch(DateTimeOffset signedAt) =>
-        $"?vk_app_id=51797414&vk_language=en&vk_platform=desktop_web&vk_ref=other&vk_ts={signedAt.ToUnixTimeSeconds()}" +
-        "&vk_user_id=2308481&sign=test_sign";
 
     [Fact]
     public void AcceptsFreshTelegramSignature()
@@ -70,22 +62,4 @@ public class MiniAppLaunchUnitTests
 
         Assert.Null(Launch().Telegram(initData));
     }
-
-    /// <summary>Строка — как <c>location.search</c>, с ведущим <c>?</c></summary>
-    [Fact]
-    public void AcceptsFreshVkLaunch()
-    {
-        var user = Launch().Vk(VkLaunch(DateTimeOffset.UtcNow.AddHours(-23)));
-
-        Assert.Equal(2308481, user!.Id);
-        Assert.Equal("en", user.Language);
-    }
-
-    [Fact]
-    public void RejectsStaleVkLaunch() =>
-        Assert.Null(Launch().Vk(VkLaunch(DateTimeOffset.UtcNow.AddHours(-25))));
-
-    [Fact]
-    public void RejectsBadVkSign() =>
-        Assert.Null(Launch(vkSignValid: false).Vk(VkLaunch(DateTimeOffset.UtcNow)));
 }

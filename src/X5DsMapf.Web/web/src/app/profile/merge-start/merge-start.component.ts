@@ -14,10 +14,10 @@ import { PROFILE_SCOPES } from '../profile.scopes';
 
 /**
  * «Объединить с другим аккаунтом» в блоке «Основное» (спец. accounts, 7.1): владение
- * вторым доказывается его логином и паролем, его Telegram или его VK. Ответ — просмотр
+ * вторым доказывается его логином и паролем, его Telegram. Ответ — просмотр
  * слияния, его показывает `/profile/merge`.
  *
- * Telegram и VK — тот же путь, что вход, с пометкой «слияние»: страница возврата
+ * Telegram — тот же путь, что вход, с пометкой «слияние»: страница возврата
  * отдаст доказательство в `Account/MergePreview` и откроет экран слияния. Кнопки
  * площадок — только для настроенных на сервере.
  *
@@ -53,11 +53,6 @@ import { PROFILE_SCOPES } from '../profile.scopes';
               {{ i18n.t('profile.merge.startTelegram') }}
             </button>
           }
-          @if (enabled().vk) {
-            <button type="button" class="btn btn-sm btn-outline-primary" id="merge-by-vk" [disabled]="busy()" (click)="byPlatform('vk')">
-              {{ i18n.t('profile.merge.startVk') }}
-            </button>
-          }
         </div>
         @if (error()) {
           <div class="text-danger small mt-1" id="merge-start-error">{{ error() }}</div>
@@ -70,7 +65,7 @@ export class ProfileMergeStartComponent {
   protected readonly i18n = injectI18n(...PROFILE_SCOPES);
 
   /** Площадки, настроенные на сервере: без них кнопке вести некуда */
-  readonly enabled = input<Record<ExternalProvider, boolean>>({ telegram: false, vk: false });
+  readonly enabled = input<Record<ExternalProvider, boolean>>({ telegram: false });
 
   protected readonly open = signal(false);
   protected readonly busy = signal(false);

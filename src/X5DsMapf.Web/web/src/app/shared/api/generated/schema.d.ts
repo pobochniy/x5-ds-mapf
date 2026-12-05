@@ -2496,49 +2496,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/Auth/VkId": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["ExternalCodeDto"];
-                    "text/json": components["schemas"]["ExternalCodeDto"];
-                    "application/*+json": components["schemas"]["ExternalCodeDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["AuthenticationResultDto"];
-                        "application/json": components["schemas"]["AuthenticationResultDto"];
-                        "text/json": components["schemas"]["AuthenticationResultDto"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/Auth/TelegramAuth": {
         parameters: {
             query?: never;
@@ -2560,49 +2517,6 @@ export interface paths {
                     "application/json": components["schemas"]["TelegramAuthDto"];
                     "text/json": components["schemas"]["TelegramAuthDto"];
                     "application/*+json": components["schemas"]["TelegramAuthDto"];
-                };
-            };
-            responses: {
-                /** @description OK */
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "text/plain": components["schemas"]["AuthenticationResultDto"];
-                        "application/json": components["schemas"]["AuthenticationResultDto"];
-                        "text/json": components["schemas"]["AuthenticationResultDto"];
-                    };
-                };
-            };
-        };
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/Auth/VkAuth": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: {
-                content: {
-                    "application/json": components["schemas"]["VkAuthDto"];
-                    "text/json": components["schemas"]["VkAuthDto"];
-                    "application/*+json": components["schemas"]["VkAuthDto"];
                 };
             };
             responses: {
@@ -3762,7 +3676,6 @@ export interface components {
             registeredAtUtc: string;
             hasPassword: boolean;
             hasTelegram: boolean;
-            hasVk: boolean;
             canBeRemoved: boolean;
             activity: components["schemas"]["AccountActivityDto"];
             workspaces: components["schemas"]["AccountWorkspaceDto"][];
@@ -3776,7 +3689,6 @@ export interface components {
             phone: string | null;
             comment: string | null;
             telegramLinked: boolean;
-            vkLinked: boolean;
             /** Format: int32 */
             readonly loginCount: number;
             canSetPasswordWithoutCurrent: boolean;
@@ -3840,7 +3752,6 @@ export interface components {
             email: string | null;
             phoneNumber: string | null;
             hasTelegram: boolean;
-            hasVk: boolean;
             /** Format: date-time */
             registeredAtUtc: string;
         };
@@ -4443,8 +4354,6 @@ export interface components {
         };
         ExternalCodeDto: {
             code?: string | null;
-            verifier?: string | null;
-            deviceId?: string | null;
             state?: string | null;
             language?: string | null;
             existingOnly: boolean;
@@ -4453,24 +4362,18 @@ export interface components {
             telegramBotId: string;
             telegramAuthorizationEndpoint: string;
             telegramRedirectUri: string;
-            vkAppId: string;
-            vkAuthorizationEndpoint: string;
-            vkRedirectUri: string;
         };
         ExternalProofDto: {
             provider: components["schemas"]["ExternalProvider"];
             code?: string | null;
-            verifier?: string | null;
-            deviceId?: string | null;
             state?: string | null;
             initData?: string | null;
-            vkLaunchParams?: string | null;
         };
         /**
          * Format: int32
          * @enum {integer}
          */
-        ExternalProvider: 1 | 2;
+        ExternalProvider: 1;
         HelpArticleDto: {
             slug: string;
             title: string;
@@ -4691,12 +4594,6 @@ export interface components {
             /** Format: uuid */
             workspaceId: string;
             permissions: components["schemas"]["PermissionEnum"][];
-        };
-        VkAuthDto: {
-            launchParams?: string | null;
-            /** Format: uuid */
-            invitation?: string | null;
-            language?: string | null;
         };
         WorkspaceCreatedDto: {
             /** Format: uuid */

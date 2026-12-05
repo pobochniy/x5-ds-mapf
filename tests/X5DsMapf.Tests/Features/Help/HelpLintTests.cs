@@ -25,7 +25,7 @@ public class HelpLintTests
     {
         // Act
         var errors = Lint(Article(
-            "Пространство — общий дом для данных и людей. Войти можно и через Telegram или VK."));
+            "Пространство — общий дом для данных и людей. Войти можно и через Telegram."));
 
         // Assert
         Assert.Empty(errors);
@@ -85,9 +85,9 @@ public class HelpLintTests
         Assert.Contains(errors, x => x.Message.Contains(expected, StringComparison.OrdinalIgnoreCase));
     }
 
-    /// <summary>Аббревиатура со страницы входа — не идентификатор, «т.е.» — не путь</summary>
+    /// <summary>Аббревиатура — не идентификатор, «т.е.» — не путь</summary>
     [Theory]
-    [InlineData("Войти можно через VK или Telegram.")]
+    [InlineData("Войти можно через Telegram, вопросы — в FAQ.")]
     [InlineData("Права общие, т.е. принадлежат пространству.")]
     public void VisibleNamesPass(string body)
     {

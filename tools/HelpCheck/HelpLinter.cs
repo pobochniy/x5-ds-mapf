@@ -180,8 +180,7 @@ public static partial class HelpLinter
 
     /// <summary>
     /// <c>CamelCase</c> и <c>camelCase</c>: строчная, за ней заглавная, внутри одного
-    /// латинского слова. Аббревиатура целиком заглавными (<c>VK</c>) — не идентификатор:
-    /// так называются способы входа на странице входа
+    /// латинского слова. Аббревиатура целиком заглавными (<c>API</c>) — не идентификатор
     /// </summary>
     [GeneratedRegex(@"(?<![\p{L}\d])[A-Za-z]*[a-z][A-Z][A-Za-z\d]*")]
     private static partial Regex CamelRegex();

@@ -1,7 +1,7 @@
 <div class="container py-4 auth-recover">
   <h4 class="fw-bold text-center mb-4">{{ i18n.t('auth.recover.title') }}</h4>
 
-  <!-- 1. Через привязанный Telegram или VK (8.3): только в существующий аккаунт -->
+  <!-- 1. Через привязанный Telegram (8.3): только в существующий аккаунт -->
   <div class="mb-3" id="recover-external">
     <div class="form-text text-center">{{ i18n.t('auth.recover.externalHint') }}</div>
     <auth-external-buttons purpose="recover" returnUrl="/profile/edit"></auth-external-buttons>

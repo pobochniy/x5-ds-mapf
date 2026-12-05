@@ -17,7 +17,7 @@ function card(overrides: Partial<AdminAccountCard['card']> = {}, isAdmin = false
   return {
     card: {
       userId: 'u-1', userName: 'masha', registeredAtUtc: '2026-01-10T10:00:00Z',
-      hasPassword: true, hasTelegram: true, hasVk: false,
+      hasPassword: true, hasTelegram: true,
       canBeRemoved: true,
       activity: {},
       workspaces: [{ id: 'ws-1', name: 'Рога и Копыта', isOwner: true, otherMembers: ['petya'], isSolo: false }],
@@ -96,7 +96,7 @@ describe('AccountsComponent', () => {
     expect(search.request.params.get('query')).toBe('masha');
     search.flush([{
       userId: 'u-2', userName: 'masha2', email: null, phoneNumber: null,
-      hasTelegram: false, hasVk: true, registeredAtUtc: '2026-02-01T00:00:00Z'
+      hasTelegram: false, registeredAtUtc: '2026-02-01T00:00:00Z'
     }]);
     await settle(fixture);
 

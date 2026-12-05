@@ -22,7 +22,7 @@ public record SessionLogin(string Method, DateTimeOffset At)
 
 /// <summary>
 /// Свежий вход (спец. accounts, 8.3 и 8.6): токен, выданный входом паролем или через
-/// Telegram и VK, несёт время и способ входа — <c>auth_time</c> и <c>amr</c>. Окно считается
+/// Telegram, несёт время и способ входа — <c>auth_time</c> и <c>amr</c>. Окно считается
 /// от времени входа, а не от выдачи токена: токен перевыпускают и смена логина, и создание
 /// пространства, и окно не должно от этого продлеваться. В окне
 /// <c>AccountOptions.FreshLoginWindow</c> открываются привязка, отвязка, смена почты
@@ -37,7 +37,7 @@ public static class FreshLogin
     public const string PasswordMethod = "pwd";
 
     public static string Method(ExternalProvider provider) =>
-        provider == ExternalProvider.Telegram ? "telegram" : "vk";
+        provider == ExternalProvider.Telegram ? "telegram" : throw new ArgumentOutOfRangeException(nameof(provider));
 
     /// <summary>
     /// Площадка, которой открыта сессия, — если не раньше, чем <paramref name="window"/> назад.
@@ -47,7 +47,6 @@ public static class FreshLogin
         Fresh(user, window)?.Method switch
         {
             "telegram" => ExternalProvider.Telegram,
-            "vk" => ExternalProvider.Vk,
             _ => null
         };
 
@@ -62,7 +61,7 @@ public static class FreshLogin
     public static SessionLogin? Current(ClaimsPrincipal user)
     {
         var method = Find(user, MethodClaim, "http://schemas.microsoft.com/claims/authnmethodsreferences");
-        if (method is not ("telegram" or "vk" or PasswordMethod)) return null;
+        if (method is not ("telegram" or PasswordMethod)) return null;
         if (!long.TryParse(Find(user, AuthTimeClaim, ClaimTypes.AuthenticationInstant), out var seconds)) return null;
 
         return new SessionLogin(method, DateTimeOffset.FromUnixTimeSeconds(seconds));

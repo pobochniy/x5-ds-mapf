@@ -210,7 +210,7 @@ public class PasswordAuthApiTests
         await response.ShouldBeBadRequestWith(AuthMessages.EmailTaken);
     }
 
-    /// <summary><c>tg123</c> и <c>vk123</c> — под автоматические логины (4.1)</summary>
+    /// <summary><c>tg123</c> — под автоматический логин (4.1)</summary>
     [Fact]
     public async Task CannotRegisterWithReservedUserName()
     {

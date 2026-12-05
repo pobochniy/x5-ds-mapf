@@ -34,23 +34,15 @@ describe('ExternalButtonsComponent', () => {
     fixture.detectChanges();
   }
 
-  it('should show both platforms the server configured', async () => {
+  it('should show the platform the server configured', async () => {
     await render();
 
     expect(el.querySelector('#login-telegram')).not.toBeNull();
-    expect(el.querySelector('#login-vk')).not.toBeNull();
   });
 
-  /** Пустой id — кнопки нет (5.1) */
-  it('should hide a platform without an id', async () => {
+  /** Пустой id — блока нет вовсе (5.1) */
+  it('should render nothing when the platform is not configured', async () => {
     await render(api => api.config.telegramBotId = '');
-
-    expect(el.querySelector('#login-telegram')).toBeNull();
-    expect(el.querySelector('#login-vk')).not.toBeNull();
-  });
-
-  it('should render nothing when no platform is configured', async () => {
-    await render(api => api.config = { ...api.config, telegramBotId: '', vkAppId: '' });
 
     expect(el.querySelector('#external-logins')).toBeNull();
   });
@@ -59,10 +51,10 @@ describe('ExternalButtonsComponent', () => {
     await render(() => {}, 'recover');
     const start = vi.spyOn(TestBed.inject(ExternalLoginService), 'start').mockResolvedValue(undefined);
 
-    el.querySelector<HTMLButtonElement>('#login-vk')!.click();
+    el.querySelector<HTMLButtonElement>('#login-telegram')!.click();
     await fixture.whenStable();
 
-    expect(start).toHaveBeenCalledWith('vk', 'recover', '/invite/abc');
+    expect(start).toHaveBeenCalledWith('telegram', 'recover', '/invite/abc');
   });
 
   /** Окно Telegram заблокировано — кнопки снова живые, под ними отказ */

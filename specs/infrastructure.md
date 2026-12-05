@@ -494,7 +494,7 @@ IaC/
   `sites/adminka.conf`, заголовок с `always` на server-блоках и ещё раз в блоке `index.html` (свой `add_header` отменяет
   унаследованные). Продукт: `script-src 'self'` и хеш единственного инлайн-скрипта
   `src/index.html` (`npm run csp:hash`, раздел 4 и 5), `style-src 'unsafe-inline'` под стили
-  компонентов Angular, `frame-ancestors` со списком площадок mini-app VK и Telegram
+  компонентов Angular, `frame-ancestors` со списком площадок mini-app Telegram
   (`specs/accounts.md`, 5.6) — поэтому `X-Frame-Options` у продукта нет. Инлайн критических
   стилей в сборке выключен (`inlineCritical: false` в `angular.json`): его `onload` CSP не пустит.
   Админка — без хешей и `frame-ancestors 'none'`, плюс `X-Frame-Options: DENY`;
@@ -522,7 +522,6 @@ IaC/
 | `JWT_SIGNING_KEY` | `JwtOptions__SigningKey` | `openssl rand -base64 48`; пустой или короче 32 байт — API не стартует |
 | `ADMIN_JWT_SIGNING_KEY` | `AdminOptions__SigningKey` | не короче 32 байт и другой, чем `JWT_SIGNING_KEY`; иначе API не стартует (`specs/admin.md`, 3.3) |
 | `TELEGRAM_BOT_TOKEN` | `Telegram__BotToken` | токен бота — подпись mini-app Telegram (`specs/accounts.md`, 5.6) |
-| `VK_MINIAPP_PRIVATE_KEY` | `VkOptions__PrivateKey` | защищённый ключ mini-app VK (`specs/accounts.md`, 5.6) |
 | `SMTP_PASSWORD` | `MailOptions__Password` | пароль SMTP-ящика (`specs/mail.md`, 5) |
 | `ASSISTANT_API_KEY` | `AssistantOptions__Providers__main__ApiKey` | ключ поставщика модели ассистента (`specs/assistant.md`, 17) |
 
@@ -530,8 +529,7 @@ IaC/
 `docker exec` по сокету внутри контейнера, где вход доверенный, — пароль не нужен и в аргументы
 не попадает.
 
-Публичные id площадок (`TELEGRAM_BOT_ID` → `TelegramLoginOptions__BotId`, `VK_ID_APP_ID` →
-`VkIdOptions__AppId`), адрес поставщика, модель ассистента и модель расшифровки голоса
+Публичные id площадок (`TELEGRAM_BOT_ID` → `TelegramLoginOptions__BotId`), адрес поставщика, модель ассистента и модель расшифровки голоса
 (`ASSISTANT_ENDPOINT`, `ASSISTANT_MODEL`, `ASSISTANT_TRANSCRIPTION_MODEL`, `specs/assistant.md`,
 6.2 и 17) — переменными (Variables), а не секретами. Своего ключа у голоса нет: расшифровка идёт
 к тому же поставщику с тем же `ASSISTANT_API_KEY`. `docker run` один — `IaC/run-api.sh`

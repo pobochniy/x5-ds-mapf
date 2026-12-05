@@ -7,8 +7,7 @@ import { UserService } from '../shared/core/user.service';
 import { MergeStateService } from '../shared/core/merge-state.service';
 import { LanguageService } from '../shared/i18n/language.service';
 import { createLoginForm } from '../shared/form-models/login-form.model';
-import { invitationOf, launchInvitation, miniAppProof } from './mini-app.util';
-import { launchParam } from '../shared/core/launch-params';
+import { launchInvitation, miniAppProof } from './mini-app.util';
 import { serverErrorMessage } from '../shared/core/server-error.util';
 import { AuthenticationResultModel } from '../shared/models/authentication-result.model';
 import { ExternalProofModel, ExternalProvider } from '../shared/models/external-login.model';
@@ -16,14 +15,14 @@ import { injectI18n } from '../shared/i18n/inject-i18n';
 import { MINIAPP_SCOPES } from './miniapp.scopes';
 
 /**
- * Вход из mini-app (спец. accounts, 5.6): `/miniapp` — Telegram, `/vk` — VK.
+ * Вход из mini-app Telegram (спец. accounts, 5.6): `/miniapp`.
  * Площадку называет маршрут (`data.provider`), вход — подписанные параметры запуска,
- * которые снял скрипт `index.html` (`launch-params.ts`); SDK площадок не грузятся.
+ * которые снял скрипт `index.html` (`launch-params.ts`); SDK площадки не грузятся.
  *
  * Неизвестный вход без приглашения — развилка, а не молчаливое заведение аккаунта:
  * «Начать» заводит аккаунт тем же подписанным входом и ведёт на `/welcome`; «У меня уже
- * есть аккаунт» — вход логином и паролем, и этот Telegram (VK) привязывается к нему.
- * Открыли по приглашению (`start_param=inv_…` у Telegram, `#inv_…` у VK) — после входа
+ * есть аккаунт» — вход логином и паролем, и этот Telegram привязывается к нему.
+ * Открыли по приглашению (`start_param=inv_…`) — после входа
  * человек на лендинге приглашения: там он его принимает
  */
 @Component({
@@ -39,7 +38,7 @@ export class MiniappComponent implements OnInit {
   private readonly provider: ExternalProvider = inject(ActivatedRoute).snapshot.data['provider'] ?? 'telegram';
 
   /** Название площадки в текстах экрана */
-  protected readonly platform = this.provider === 'vk' ? 'VK' : 'Telegram';
+  protected readonly platform = 'Telegram';
 
   readonly isLoading = signal(true);
   readonly authError = signal(false);
@@ -72,9 +71,7 @@ export class MiniappComponent implements OnInit {
       this.proof = proof;
       let session: AuthenticationResultModel;
       try {
-        session = proof.vkLaunchParams
-          ? await this.api.vkAuth(proof.vkLaunchParams, invitationOf(launchParam('vkHash')))
-          : await this.api.telegramAuth(proof.initData ?? '');
+        session = await this.api.telegramAuth(proof.initData ?? '');
       } catch (error: unknown) {
         const refusal = error as { status?: number; error?: { code?: string } } | null;
         if (refusal?.status === 404 && refusal.error?.code === 'auth.error.unknownLogin') {
@@ -104,7 +101,7 @@ export class MiniappComponent implements OnInit {
   }
 
   /**
-   * «У меня уже есть аккаунт» — войти логином и паролем и привязать этот Telegram (VK).
+   * «У меня уже есть аккаунт» — войти логином и паролем и привязать этот Telegram.
    * Вход успел достаться другому аккаунту — сервер вместо привязки отдаёт просмотр
    * слияния (спец. accounts, раздел 3, 7.1), и человек попадает на экран слияния
    */

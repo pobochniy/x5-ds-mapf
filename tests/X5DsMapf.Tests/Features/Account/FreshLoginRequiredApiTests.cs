@@ -23,11 +23,10 @@ public class FreshLoginRequiredApiTests
 {
     private const string OlegEmail = "oleg@example.com";
     private const long OlegTelegramId = 555000222;
-    private const long OlegVkId = 2308482;
     private const long StrangerTelegramId = 555000333;
 
     private static X5DsMapf.Db.Entity.Profile Oleg() =>
-        new UserBuilder("Oleg", telegramId: OlegTelegramId).WithVk(OlegVkId)
+        new UserBuilder("Oleg", telegramId: OlegTelegramId)
             .WithContacts(OlegEmail, "+79990000001").Please().profile;
 
     /// <summary>Сессия без отметки входа — как токен, перевыпущенный созданием пространства</summary>
@@ -59,10 +58,10 @@ public class FreshLoginRequiredApiTests
         var oleg = Oleg();
         var (client, db) = await StaleSession(oleg);
 
-        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Vk });
+        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Telegram });
 
         await response.ShouldBeBadRequestWith(AuthMessages.FreshLoginRequired);
-        Assert.NotNull((await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).VkId);
+        Assert.NotNull((await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).TelegramId);
     }
 
     /// <summary>Смена почты отказывает целиком — телефон из того же запроса не ложится</summary>
@@ -134,10 +133,10 @@ public class FreshLoginRequiredApiTests
 
         await UseSession(client, await client.PostAsJsonAsync("/api/Account/ConfirmPassword",
             new ConfirmPasswordDto { Password = UserBuilder.SuperAdminPassword }));
-        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Vk });
+        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Telegram });
 
         await response.ShouldBeSuccessful();
-        Assert.Null((await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).VkId);
+        Assert.Null((await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).TelegramId);
     }
 
     /// <summary>После подтверждения привязка проходит — и запоминает, когда вход привязан (8.3)</summary>
@@ -226,7 +225,7 @@ public class FreshLoginRequiredApiTests
         var (client, _) = await TestSession.SignedInVia(oleg.Id,
             new ExternalLogin(ExternalProvider.Telegram, DateTimeOffset.UtcNow.AddMinutes(-1)), x => x.Profiles.Add(oleg));
 
-        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Vk });
+        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Telegram });
 
         await response.ShouldBeSuccessful();
     }
@@ -243,7 +242,7 @@ public class FreshLoginRequiredApiTests
         var (client, _) = await TestSession.SignedInVia(oleg.Id,
             new ExternalLogin(ExternalProvider.Telegram, DateTimeOffset.UtcNow), x => x.Profiles.Add(oleg));
 
-        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Vk });
+        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Telegram });
 
         await response.ShouldBeBadRequestWith(AuthMessages.FreshLoginRequired);
     }
@@ -255,7 +254,7 @@ public class FreshLoginRequiredApiTests
         var (client, _) = await TestSession.SignedInVia(oleg.Id,
             new SessionLogin(FreshLogin.PasswordMethod, DateTimeOffset.UtcNow.AddMinutes(-11)), x => x.Profiles.Add(oleg));
 
-        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Vk });
+        var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Telegram });
 
         await response.ShouldBeBadRequestWith(AuthMessages.FreshLoginRequired);
     }
@@ -313,14 +312,14 @@ public class FreshLoginRequiredApiTests
     public async Task UnlinkForgetsLinkTime()
     {
         var oleg = Oleg();
-        oleg.User!.VkLinkedAtUtc = DateTime.UtcNow.AddDays(-3);
+        oleg.User!.TelegramLinkedAtUtc = DateTime.UtcNow.AddDays(-3);
         var (token, _) = new UserBuilder("Oleg", oleg.Id).Please();
         var (client, db) = await Given.ApiClient(x => x.Profiles.Add(oleg), token);
 
-        await (await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Vk }))
+        await (await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Telegram }))
             .ShouldBeSuccessful();
 
-        Assert.Null((await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).VkLinkedAtUtc);
+        Assert.Null((await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).TelegramLinkedAtUtc);
     }
 
     private static async Task UseSession(HttpClient client, HttpResponseMessage response)

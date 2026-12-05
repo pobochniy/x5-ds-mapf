@@ -6,30 +6,30 @@ README.md: skip
 accounts.md:
   "Зачем": skip
   "Где это в коде": skip
-  "Входы аккаунта": { article: account, hash: df1d721f56fae620 }
-  "Логин": { article: account, hash: 28a72a7aad8efac7 }
-  "Правила": { article: account, hash: a5bc6ae4e352bd3e }
-  "Автоматический логин": { article: account, hash: 0496f36760652d48 }
+  "Входы аккаунта": { article: account, hash: 6217ca697555b9a1 }
+  "Логин": { article: account, hash: 630e58554bc901be }
+  "Правила": { article: account, hash: 4823897b6542a7f5 }
+  "Автоматический логин": { article: account, hash: f287adf079107a2e }
   "Смена логина": { article: account, hash: 5a0c8bd3bcaa8e16 }
-  "Кнопки": { article: account, hash: 3ce5b03807844445 }
+  "Кнопки": { article: account, hash: 45a489ba62507c01 }
   "Telegram — «Log In with Telegram» во всплывающем окне": skip
-  "VK — VK ID": skip
-  "Возврат и первый экран": { article: account, hash: 763542a28a5d29b6 }
+  "Не занята": skip
+  "Возврат и первый экран": { article: account, hash: 3b75f881dcd84c54 }
   "Ответ сервера": skip
-  "В mini-app": { article: account, hash: 35831e2f958e5e3c }
-  "Профиль: «Основное» и «Вход и привязки»": { article: account, hash: b4a29870e77d9f4d }
-  "Когда": { article: account, hash: 1cbc8182dfaaf56b }
-  "Что переносится, а что нет": { article: account, hash: d3147cb6d0cc4640 }
+  "В mini-app": { article: account, hash: 62821b393a08a916 }
+  "Профиль: «Основное» и «Вход и привязки»": { article: account, hash: 298991d5a6538bfa }
+  "Когда": { article: account, hash: ebcd0a9611c410eb }
+  "Что переносится, а что нет": { article: account, hash: fd0c5605a318b722 }
   "Экран слияния": { article: account, hash: 0520b92c3e500d9d }
   "Сервер": skip
   "Задать и сменить": { article: account, hash: 37c83d28898ab3f4 }
-  "Восстановление: три пути": { article: account, hash: e6d025f20067393e }
-  "Через привязанный вход": { article: account, hash: a2a47af999a5d7cf }
-  "По почте": { article: account, hash: 2103bc50491f3c56 }
-  "Через поддержку — в админке": { article: account, hash: a22842ebde2c11dd }
-  "Подтверждение владения": { article: account, hash: 3f95b654160868ec }
+  "Восстановление: три пути": { article: account, hash: c927ef845573a16c }
+  "Через привязанный вход": { article: account, hash: 39fa247dded2fb1b }
+  "По почте": { article: account, hash: 4bc3c3e709a6b0eb }
+  "Через поддержку — в админке": { article: account, hash: 938e37800b095d11 }
+  "Подтверждение владения": { article: account, hash: 862f293e71fa2456 }
   "Удаление аккаунта": { article: account, hash: 51e10f8be786f984 }
-  "Как удаляется аккаунт": { article: account, hash: 4b91cae45b6bb13d }
+  "Как удаляется аккаунт": { article: account, hash: 7009f1c7b1d62135 }
   "Модель данных": skip
   "API": skip
   "Что меняется в смежных документах": skip
@@ -88,19 +88,19 @@ assistant.md:
   "Где это в коде": skip
 
 authorization.md:
-  "Концепция авторизации": { article: workspace, hash: bce5dec1c7541062 }
+  "Концепция авторизации": { article: workspace, hash: 232e36db0cd51a1f }
   "Права (`PermissionEnum`)": { article: workspace, hash: 8fc876b92649dfaa }
   "Контекст пространства": skip
   "JWT": skip
   "Перевыпуск сессии": skip
   "Права — из базы на каждом запросе": skip
-  "Регистрация и создание пространства": { article: workspace, hash: 850ba38afae852ee }
+  "Регистрация и создание пространства": { article: workspace, hash: bf0bf0a12117d036 }
   "Пространство: модель данных": skip
   "Выдача прав участникам": { article: workspace, hash: 1fe62c911f0be315 }
   "Приглашения по ссылке": { article: workspace, hash: 6a26f6287d9e86a9 }
   "Выдача": { article: workspace, hash: b0b5c5cdbf57cad9 }
   "Жизненный цикл": { article: workspace, hash: d3964ad4c16c5e6e }
-  "Лендинг `/invite/:token`": { article: workspace, hash: a7668a59bfefba20 }
+  "Лендинг `/invite/:token`": { article: workspace, hash: 19cc3ccf9f483859 }
   "Тексты отказов": { article: workspace, hash: 8f961e90c675ba00 }
   "Переключение и основное пространство (Primary Workspace)": { article: workspace, hash: 57e2bd2bf410f1c7 }
   "`Profile.PrimaryWorkspaceId` — требования": { article: workspace, hash: 0ec11387316769a3 }

@@ -139,7 +139,7 @@ export class AdminApiService {
     return firstValueFrom(this.http.get<AdminAccessLogPage>('/api/Admin/AccessLog', { params: query(filter, before) }));
   }
 
-  /** Аккаунты по логину, почте, телефону, Telegram или VK (спец. admin, 12) */
+  /** Аккаунты по логину, почте, телефону, Telegram (спец. admin, 12) */
   searchAccounts(text: string): Promise<AdminAccount[]> {
     return firstValueFrom(this.http.get<AdminAccount[]>('/api/Admin/Accounts', { params: { query: text } }));
   }

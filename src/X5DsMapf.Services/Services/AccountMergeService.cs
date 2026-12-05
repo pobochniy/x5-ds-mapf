@@ -295,8 +295,8 @@ public class AccountMergeService(
     }
 
     /// <summary>
-    /// Telegram и VK удаляемого — остающемуся, если место свободно; иначе пропадают вместе
-    /// с удаляемым (7.2). Сначала снимаются у удаляемого: уникальный индекс не даст двум
+    /// Telegram удаляемого — остающемуся, если место свободно; иначе пропадает вместе
+    /// с удаляемым (7.2). Сначала снимается у удаляемого: уникальный индекс не даст двум
     /// аккаунтам один и тот же вход даже на миг. Переехавший вход — свежепривязанный
     /// (<see cref="User.TelegramLinkedAtUtc"/>): слить в аккаунт свой Telegram мог и тот,
     /// кто украл сессию, — сутки он не задаёт пароль без старого и не подтверждает владение (8.3, 8.6)
@@ -307,26 +307,14 @@ public class AccountMergeService(
         var keep = await db.Users.SingleAsync(x => x.Id == keepId, ct);
 
         var telegram = keep.TelegramId == null ? removed.TelegramId : null;
-        var vk = keep.VkId == null ? removed.VkId : null;
-        if (telegram == null && vk == null) return;
+        if (telegram == null) return;
 
-        if (telegram != null) removed.TelegramId = null;
-        if (vk != null) removed.VkId = null;
+        removed.TelegramId = null;
         await db.SaveChangesAsync(ct);
 
-        // Одна отметка на оба входа: переехали одним слиянием
-        var now = DateTime.UtcNow;
-        if (telegram != null)
-        {
-            keep.TelegramId = telegram;
-            keep.TelegramLinkedAtUtc = now;
-        }
-
-        if (vk != null)
-        {
-            keep.VkId = vk;
-            keep.VkLinkedAtUtc = now;
-        }
+        // Переехал одним слиянием — отметка свежей привязки
+        keep.TelegramId = telegram;
+        keep.TelegramLinkedAtUtc = DateTime.UtcNow;
 
         await db.SaveChangesAsync(ct);
     }

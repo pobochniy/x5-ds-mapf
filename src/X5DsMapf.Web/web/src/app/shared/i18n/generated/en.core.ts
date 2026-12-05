@@ -59,6 +59,6 @@ export default {
   "core.validation.stringLengthMax": "At most {max} characters",
   "core.validation.stringLengthMin": "At least {min} characters",
   "core.validation.userNameFormat": "{min} to {max} characters: Latin letters, digits, “_” and “.”, starting with a letter",
-  "core.validation.userNameReserved": "Usernames like tg123 and vk123 are reserved for automatic ones — choose another",
+  "core.validation.userNameReserved": "Usernames like tg123 are reserved for automatic ones — choose another",
   "core.validation.valueRequired": "Required field",
 } as const;

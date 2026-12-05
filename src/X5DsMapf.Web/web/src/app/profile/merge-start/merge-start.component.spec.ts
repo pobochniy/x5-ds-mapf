@@ -38,7 +38,7 @@ describe('ProfileMergeStartComponent', () => {
     // Окно свежего входа (8.6) — из «Основное», как его кладёт блок профиля
     TestBed.inject(FreshLoginService).track(await api.logins());
     fixture = TestBed.createComponent(ProfileMergeStartComponent);
-    fixture.componentRef.setInput('enabled', { telegram: true, vk: false });
+    fixture.componentRef.setInput('enabled', { telegram: true });
     el = fixture.nativeElement;
     fixture.detectChanges();
     el.querySelector<HTMLButtonElement>('#merge-start')!.click();
@@ -57,12 +57,11 @@ describe('ProfileMergeStartComponent', () => {
     input.dispatchEvent(new Event('input'));
   }
 
-  /** Кнопки только настроенных на сервере площадок */
+  /** Кнопка площадки — только если она настроена на сервере */
   it('should offer only the enabled platforms', async () => {
     await setup();
 
     expect(el.querySelector('#merge-by-telegram')).not.toBeNull();
-    expect(el.querySelector('#merge-by-vk')).toBeNull();
   });
 
   it('should open the merge screen after the other password', async () => {

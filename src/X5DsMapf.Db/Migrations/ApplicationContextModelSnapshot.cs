@@ -1256,24 +1256,12 @@ namespace X5DsMapf.Db.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("tokens_valid_after_utc");
 
-                    b.Property<long?>("VkId")
-                        .HasColumnType("bigint")
-                        .HasColumnName("vk_id");
-
-                    b.Property<DateTime?>("VkLinkedAtUtc")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("vk_linked_at_utc");
-
                     b.HasKey("Id")
                         .HasName("pk_users");
 
                     b.HasIndex("TelegramId")
                         .IsUnique()
                         .HasDatabaseName("ix_users_telegram_id");
-
-                    b.HasIndex("VkId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_users_vk_id");
 
                     b.ToTable("users", (string)null);
                 });

@@ -42,7 +42,7 @@
     "securityTitle": "Sign-in and linked accounts",
     "userNameHint": "3–20 characters: Latin letters, digits, “_” and “.”. Space members find you by your username",
     "phoneHint": "A plus and 11 digits — you can sign in with it too",
-    "passwordOnly": "Link Telegram or VK, or confirm your email — without them only support can restore a forgotten password",
+    "passwordOnly": "Link Telegram, or confirm your email — without them only support can restore a forgotten password",
     "saved": "Profile saved",
     "saveFailed": "Could not save the profile",
     "userNameFailed": "Could not change the username",
@@ -58,7 +58,6 @@
   },
   "external": {
     "telegram": "Telegram",
-    "vk": "VK",
     "notLinked": "Not linked",
     "linked": "Linked",
     "link": "Link",
@@ -87,19 +86,17 @@
   "fresh": {
     "title": "Confirm it's you",
     "passwordHint": "Linking, unlinking, changing the email and merging accounts require your password, so nobody at your computer can take the account. The confirmation lasts 10 minutes",
-    "reloginHint": "This account has no password — sign in again with Telegram or VK and repeat the action within 10 minutes",
+    "reloginHint": "This account has no password — sign in again with Telegram and repeat the action within 10 minutes",
     "confirm": "Confirm",
     "telegram": "Sign in with Telegram",
-    "vk": "Sign in with VK",
     "failed": "Couldn't confirm — try again"
   },
   "merge": {
     "start": "Merge with another account",
-    "startHint": "Prove the other account is yours too: sign in to it with its username and password, Telegram or VK.",
+    "startHint": "Prove the other account is yours too: sign in to it with its username and password, Telegram.",
     "startPassword": "Username and password of the other account",
     "startSubmit": "Continue",
     "startTelegram": "With Telegram",
-    "startVk": "With VK",
     "failed": "Could not merge the accounts",
     "title": "Merging accounts",
     "hint": "Choose the account to keep — the other one is deleted. Keep the one with more data.",
@@ -133,7 +130,7 @@
   },
   "delete": {
     "title": "Delete account",
-    "intro": "The account is deleted right away and for good: the username, email, phone, Telegram and VK are released, and nothing will sign in to it.",
+    "intro": "The account is deleted right away and for good: the username, email, phone and Telegram are released, and nothing will sign in to it.",
     "soloTitle": "Deleted together with the account — you are their only member",
     "soloLoses": "Deleted with all its contents",
     "sharedTitle": "Stay with the other members",

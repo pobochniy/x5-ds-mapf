@@ -138,8 +138,7 @@ public class AccountService(
                 EmailConfirmed = x.EmailConfirmed,
                 Phone = x.PhoneNumber,
                 Comment = x.Comment,
-                TelegramLinked = x.User.TelegramId != null,
-                VkLinked = x.User.VkId != null
+                TelegramLinked = x.User.TelegramId != null
             })
             .SingleAsync(ct);
     }
@@ -207,7 +206,7 @@ public class AccountService(
     /// другому аккаунту — привязки нет, ответ — id того аккаунта: вызывающий ведёт в слияние
     /// (раздел 7). Привязано — <c>null</c>.
     ///
-    /// Время привязки — <c>TelegramLinkedAtUtc</c>/<c>VkLinkedAtUtc</c>: сутки свежий вход
+    /// Время привязки — <c>TelegramLinkedAtUtc</c>: сутки свежий вход
     /// этой площадкой не задаёт пароль без текущего и не подтверждает владение (8.3, 8.6)
     /// </summary>
     public async Task<Guid?> Link(Guid userId, ExternalProvider provider, long externalId, CancellationToken ct = default)
@@ -220,23 +219,14 @@ public class AccountService(
         var user = await db.Users.SingleAsync(x => x.Id == userId, ct);
         if (Slot(user, provider) != null) throw new BadRequestException(AuthMessages.LoginAlreadyLinked);
 
-        if (provider == ExternalProvider.Telegram)
-        {
-            user.TelegramId = externalId;
-            user.TelegramLinkedAtUtc = DateTime.UtcNow;
-        }
-        else
-        {
-            user.VkId = externalId;
-            user.VkLinkedAtUtc = DateTime.UtcNow;
-        }
+        user.TelegramId = externalId;
+        user.TelegramLinkedAtUtc = DateTime.UtcNow;
 
         try
         {
             await db.SaveChangesAsync(ct);
         }
-        catch (DbUpdateException ex) when (DbErrors.IsDuplicate(ex,
-                                               provider == ExternalProvider.Telegram ? DbErrors.TelegramIdIndex : DbErrors.VkIdIndex))
+        catch (DbUpdateException ex) when (DbErrors.IsDuplicate(ex, DbErrors.TelegramIdIndex))
         {
             // Тот же вход одновременно привязали к другому аккаунту (или завели им новый) —
             // между проверкой и записью. Отказ, а не 500 и не слияние: владелец только что
@@ -257,21 +247,11 @@ public class AccountService(
         var user = await db.Users.SingleAsync(x => x.Id == userId, ct);
         if (Slot(user, provider) == null) return;
 
-        var remaining = (user.PasswordHash != null ? 1 : 0)
-                        + (provider != ExternalProvider.Telegram && user.TelegramId != null ? 1 : 0)
-                        + (provider != ExternalProvider.Vk && user.VkId != null ? 1 : 0);
+        var remaining = user.PasswordHash != null ? 1 : 0;
         if (remaining == 0) throw new BadRequestException(AuthMessages.LastLogin);
 
-        if (provider == ExternalProvider.Telegram)
-        {
-            user.TelegramId = null;
-            user.TelegramLinkedAtUtc = null;
-        }
-        else
-        {
-            user.VkId = null;
-            user.VkLinkedAtUtc = null;
-        }
+        user.TelegramId = null;
+        user.TelegramLinkedAtUtc = null;
 
         await db.SaveChangesAsync(ct);
     }
@@ -294,12 +274,12 @@ public class AccountService(
 
     private Task<Guid?> OwnerOf(ExternalProvider provider, long externalId, CancellationToken ct) =>
         db.Users
-            .Where(x => provider == ExternalProvider.Telegram ? x.TelegramId == externalId : x.VkId == externalId)
+            .Where(x => provider == ExternalProvider.Telegram && x.TelegramId == externalId)
             .Select(x => (Guid?)x.Id)
             .SingleOrDefaultAsync(ct);
 
     private static long? Slot(User user, ExternalProvider provider) =>
-        provider == ExternalProvider.Telegram ? user.TelegramId : user.VkId;
+        provider == ExternalProvider.Telegram ? user.TelegramId : null;
 
     /// <summary>
     /// Вход площадки привязан и привязан не только что (8.3): только такой свежим входом
@@ -310,7 +290,7 @@ public class AccountService(
     {
         if (Slot(user, provider) == null) return false;
 
-        var linkedAt = provider == ExternalProvider.Telegram ? user.TelegramLinkedAtUtc : user.VkLinkedAtUtc;
+        var linkedAt = user.TelegramLinkedAtUtc;
         return linkedAt == null || DateTime.UtcNow - linkedAt.Value >= options.Value.RecentLinkWindow;
     }
 

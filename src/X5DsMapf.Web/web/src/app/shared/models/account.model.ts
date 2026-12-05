@@ -11,8 +11,8 @@ import type { ApiSchema } from '../api/generated/schema';
  *
  * - `userNameIsGenerated` — логин подставлен сервером (4.2): профиль предлагает его сменить плашкой;
  * - `emailConfirmed` — почта подтверждена (8.4): только тогда по ней восстанавливают пароль;
- * - `loginCount` — сколько способов войти: пароль, Telegram, VK. Последний отвязать нельзя (раздел 3);
- * - `canSetPasswordWithoutCurrent` — сессия открыта свежим входом через Telegram или VK (8.3):
+ * - `loginCount` — сколько способов войти: пароль, Telegram. Последний отвязать нельзя (раздел 3);
+ * - `canSetPasswordWithoutCurrent` — сессия открыта свежим входом через Telegram (8.3):
  *   новый пароль задаётся без старого. Решает сервер по `auth_time` токена —
  *   окно `AccountOptions.FreshLoginWindow`;
  * - `freshLoginUntilUtc` — до какого времени владение подтверждено свежим входом (8.6) —
@@ -44,8 +44,7 @@ export type AccountWorkspaceModel = ApiSchema<'AccountWorkspaceDto'>;
 
 /**
  * Просмотр слияния (7.3, 7.4): обе карточки и одноразовый ключ на 10 минут. `current` —
- * аккаунт, в котором человек сейчас; `other` — второй, владение доказано паролем, Telegram
- * или VK; `canKeepOther` — его можно оставить: заведён не меньше суток назад (7.3),
+ * аккаунт, в котором человек сейчас; `other` — второй, владение доказано паролем или Telegram; `canKeepOther` — его можно оставить: заведён не меньше суток назад (7.3),
  * иначе остаётся только текущий
  */
 export type MergePreviewModel = ApiSchema<'MergePreviewDto'>;

@@ -10,7 +10,6 @@ public class AdminAccountDto
     public string? Email { get; set; }
     public string? PhoneNumber { get; set; }
     public bool HasTelegram { get; set; }
-    public bool HasVk { get; set; }
     public DateTime RegisteredAtUtc { get; set; }
 }
 

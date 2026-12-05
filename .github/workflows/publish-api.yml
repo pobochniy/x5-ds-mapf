@@ -108,8 +108,6 @@ jobs:
           AdminOptions__SigningKey: ${{ secrets.ADMIN_JWT_SIGNING_KEY }}
           Telegram__BotToken: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TelegramLoginOptions__BotId: ${{ vars.TELEGRAM_BOT_ID }}
-          VkIdOptions__AppId: ${{ vars.VK_ID_APP_ID }}
-          VkOptions__PrivateKey: ${{ secrets.VK_MINIAPP_PRIVATE_KEY }}
           MailOptions__Password: ${{ secrets.SMTP_PASSWORD }}
           AssistantOptions__Providers__main__Endpoint: ${{ vars.ASSISTANT_ENDPOINT }}
           AssistantOptions__Providers__main__ApiKey: ${{ secrets.ASSISTANT_API_KEY }}

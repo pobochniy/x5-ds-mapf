@@ -32,7 +32,7 @@ public class AdminAccountService(
     internal const int JournalPageSize = 100;
 
     /// <summary>
-    /// По логину (часть, без учёта регистра), почте и телефону (часть), Telegram или VK
+    /// По логину (часть, без учёта регистра), почте и телефону (часть), Telegram
     /// (id целиком — его называет человек из своего профиля площадки). Логин и почта —
     /// <c>citext</c> (спец. infrastructure, 3.1), <c>ILIKE</c> по ним регистр не различает
     /// </summary>
@@ -44,7 +44,7 @@ public class AdminAccountService(
         var name = Like(text.TrimStart('@'));
         var contact = Like(text);
         var found = long.TryParse(text, out var id)
-            ? db.Profiles.Where(x => x.User!.TelegramId == id || x.User.VkId == id
+            ? db.Profiles.Where(x => x.User!.TelegramId == id
                                      || EF.Functions.ILike(x.UserName, name, Escape)
                                      || (x.PhoneNumber != null && EF.Functions.ILike(x.PhoneNumber, contact, Escape)))
             : db.Profiles.Where(x => EF.Functions.ILike(x.UserName, name, Escape)
@@ -62,7 +62,6 @@ public class AdminAccountService(
                 Email = x.Email,
                 PhoneNumber = x.PhoneNumber,
                 HasTelegram = x.User!.TelegramId != null,
-                HasVk = x.User.VkId != null,
                 RegisteredAtUtc = x.User.CreatedAtUtc
             })
             .ToArrayAsync(ct);

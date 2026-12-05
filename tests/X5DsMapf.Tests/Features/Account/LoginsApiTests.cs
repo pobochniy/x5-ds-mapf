@@ -9,13 +9,12 @@ using X5DsMapf.Shared.Errors;
 using X5DsMapf.Tests.Arranges;
 using X5DsMapf.Tests.Asserts;
 using X5DsMapf.Tests.EntityBuilders;
-using X5DsMapf.Tests.Mocks;
 
 namespace X5DsMapf.Tests.Features.Account;
 
 /// <summary>
 /// Блок «Основное»: <c>Account/Logins</c>, <c>Account/Save</c>, привязка и отвязка Telegram
-/// и VK (спец. accounts, разделы 3 и 6)
+/// (спец. accounts, разделы 3 и 6)
 /// </summary>
 public class LoginsApiTests
 {
@@ -40,7 +39,6 @@ public class LoginsApiTests
         Assert.Equal("Oleg", logins!.UserName);
         Assert.True(logins.HasPassword);
         Assert.False(logins.TelegramLinked);
-        Assert.False(logins.VkLinked);
         Assert.Equal(1, logins.LoginCount);
         Assert.Equal(OlegEmail, logins.Email);
         Assert.False(logins.EmailConfirmed);
@@ -200,20 +198,6 @@ public class LoginsApiTests
         await response.ShouldBeValidationWith("email", ValidationCodes.StringLength);
     }
 
-    [Fact]
-    public async Task LoginsShowLinkedTelegramAndVk()
-    {
-        var (token, oleg) = new UserBuilder("Oleg", telegramId: MashaTelegramId).WithVk(2308481).Please();
-        var (client, _) = await Given.ApiClient(x => x.Profiles.Add(oleg), token);
-
-        var logins = await client.GetFromJsonAsync<AccountLoginsDto>("/api/Account/Logins");
-
-        Assert.True(logins!.TelegramLinked);
-        Assert.True(logins.VkLinked);
-        Assert.Equal(3, logins.LoginCount);
-        Assert.False(logins.CanSetPasswordWithoutCurrent);
-    }
-
     /// <summary>Привязка — тем же подписанным входом, что вход на сайт (раздел 6)</summary>
     [Fact]
     public async Task CanLinkFreeTelegram()
@@ -228,28 +212,6 @@ public class LoginsApiTests
         Assert.True(result!.Logins!.TelegramLinked);
         Assert.Null(result.MergePreview);
         Assert.Equal(MashaTelegramId, (await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).TelegramId);
-    }
-
-    /// <summary>Привязка VK — кодом VK ID с PKCE, как вход</summary>
-    [Fact]
-    public async Task CanLinkFreeVk()
-    {
-        var vk = new FakeVkId();
-        var (token, oleg) = new UserBuilder("Oleg").Please();
-        var (client, db) = await Given.ApiClient(x => x.Profiles.Add(oleg), token,
-            settings: vk.Settings(), configureServices: vk.Services());
-
-        var response = await client.PostAsJsonAsync("/api/Account/Link", new ExternalProofDto
-        {
-            Provider = ExternalProvider.Vk,
-            Code = FakeVkId.ValidCode,
-            Verifier = "pkce-verifier",
-            DeviceId = "device-1",
-            State = "st-1"
-        });
-
-        await response.ShouldBeSuccessful();
-        Assert.Equal(vk.VkUserId, (await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).VkId);
     }
 
     /// <summary>
@@ -346,11 +308,11 @@ public class LoginsApiTests
         Assert.NotNull((await db.Users.AsNoTracking().SingleAsync(x => x.Id == oleg.Id)).TelegramId);
     }
 
-    /// <summary>Второй вход остаётся — первый отвязывается и без пароля</summary>
+    /// <summary>Пароль остаётся — Telegram отвязывается</summary>
     [Fact]
-    public async Task CanUnlinkTelegramWhenVkRemains()
+    public async Task CanUnlinkTelegramWhenPasswordRemains()
     {
-        var (_, oleg) = new UserBuilder("Oleg", telegramId: MashaTelegramId).WithVk(2308481).WithoutPassword().Please();
+        var (_, oleg) = new UserBuilder("Oleg", telegramId: MashaTelegramId).Please();
         var (client, _) = await FreshTelegramSession(oleg);
 
         var response = await client.PostAsJsonAsync("/api/Account/Unlink", new UnlinkDto { Provider = ExternalProvider.Telegram });

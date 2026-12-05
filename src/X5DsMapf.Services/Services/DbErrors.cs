@@ -27,9 +27,6 @@ public static class DbErrors
     /// <summary>Один Telegram — один аккаунт (спец. accounts, раздел 3)</summary>
     public const string TelegramIdIndex = "ix_users_telegram_id";
 
-    /// <summary>Один VK — один аккаунт</summary>
-    public const string VkIdIndex = "ix_users_vk_id";
-
     /// <summary>Ключ пары «человек + роль» админки (спец. admin, 5): двойная выдача</summary>
     public const string AdminRoleKey = "pk_user_in_admin_roles";
 

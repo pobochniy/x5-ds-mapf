@@ -5,7 +5,6 @@ import { ExternalProviderEnum } from '../shared/enums/external-provider.enum';
 describe('mini-app.util', () => {
   afterEach(() => {
     sessionStorage.removeItem(LAUNCH_STORAGE_PREFIX + 'tg');
-    sessionStorage.removeItem(LAUNCH_STORAGE_PREFIX + 'vkHash');
   });
 
   it('should read the Telegram signature captured from the fragment', () => {
@@ -15,7 +14,7 @@ describe('mini-app.util', () => {
   });
 
   it('should have no proof outside the mini-app', () => {
-    expect(miniAppProof('vk')).toBeUndefined();
+    expect(miniAppProof('telegram')).toBeUndefined();
   });
 
   it('should restore dashes of the invitation token', () => {
@@ -29,13 +28,6 @@ describe('mini-app.util', () => {
     const initData = 'user=1&start_param=inv_0123456789abcdef0123456789abcdef&hash=x';
 
     expect(launchInvitation({ provider: ExternalProviderEnum.Telegram, initData }))
-      .toBe('01234567-89ab-cdef-0123-456789abcdef');
-  });
-
-  it('should take the VK invitation from the fragment', () => {
-    sessionStorage.setItem(LAUNCH_STORAGE_PREFIX + 'vkHash', 'inv_0123456789abcdef0123456789abcdef');
-
-    expect(launchInvitation({ provider: ExternalProviderEnum.Vk, vkLaunchParams: 'vk_user_id=1' }))
       .toBe('01234567-89ab-cdef-0123-456789abcdef');
   });
 });

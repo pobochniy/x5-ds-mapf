@@ -47,7 +47,7 @@ import { PROFILE_SCOPES } from '../profile.scopes';
             @for (provider of relogins(); track provider) {
               <button type="button" class="btn btn-sm btn-primary" [id]="'fresh-' + provider"
                       [disabled]="busy()" (click)="relogin(provider)">
-                {{ i18n.t(provider === 'telegram' ? 'profile.fresh.telegram' : 'profile.fresh.vk') }}
+                {{ i18n.t('profile.fresh.telegram') }}
               </button>
             }
             <button type="button" class="btn btn-sm btn-outline-secondary" id="fresh-cancel" (click)="cancel()">
@@ -69,7 +69,7 @@ export class ProfileFreshLoginComponent {
   readonly logins = input.required<AccountLoginsModel>();
 
   /** Площадки, настроенные на сервере: войти заново можно только через них */
-  readonly enabled = input<Record<ExternalProvider, boolean>>({ telegram: false, vk: false });
+  readonly enabled = input<Record<ExternalProvider, boolean>>({ telegram: false });
 
   /** Подтвердили паролем — новые «Основное» для родителя */
   readonly changed = output<AccountLoginsModel>();
@@ -82,11 +82,10 @@ export class ProfileFreshLoginComponent {
   protected readonly form = new FormGroup({ password: this.password });
 
   /** Привязанные и настроенные площадки — ими и входить заново */
-  protected readonly relogins = computed(() => {
+  protected readonly relogins = computed<ExternalProvider[]>(() => {
     const logins = this.logins();
     const enabled = this.enabled();
-    return (['telegram', 'vk'] as const).filter(provider =>
-      enabled[provider] && (provider === 'telegram' ? logins.telegramLinked : logins.vkLinked));
+    return enabled.telegram && logins.telegramLinked ? ['telegram'] : [];
   });
 
   private readonly alert = viewChild<ElementRef<HTMLElement>>('alert');

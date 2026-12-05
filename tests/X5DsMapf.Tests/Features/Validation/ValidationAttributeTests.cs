@@ -90,7 +90,6 @@ public class ValidationAttributeTests
     [InlineData("1oleg", false)]
     [InlineData("Олег", false)]
     [InlineData("tg123", false)]
-    [InlineData("Vk42", false)]
     [InlineData("tg123_2", true)]
     public void UserNameRule_AllowsOnlyWhatPersonMayChoose(string userName, bool allowed)
     {
@@ -102,7 +101,7 @@ public class ValidationAttributeTests
     public void UserNameRule_AutomaticFitsFormat()
     {
         Assert.True(UserNameRule.HasValidFormat(UserNameRule.ForTelegram(9_999_999_999)));
-        Assert.True(UserNameRule.HasValidFormat(UserNameRule.ForVk(9_999_999_999) + "_2"));
+        Assert.True(UserNameRule.HasValidFormat(UserNameRule.ForTelegram(9_999_999_999) + "_2"));
     }
 
     [Fact]

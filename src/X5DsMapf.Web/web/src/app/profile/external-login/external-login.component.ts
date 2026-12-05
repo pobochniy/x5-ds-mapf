@@ -9,8 +9,8 @@ import { injectI18n } from '../../shared/i18n/inject-i18n';
 import { PROFILE_SCOPES } from '../profile.scopes';
 
 /**
- * Строка Telegram или VK в блоке «Основное» (спец. accounts, раздел 6): «Привязан · Отвязать»
- * или «Привязать». Привязка — тем же окном Telegram или переходом на VK ID, что вход,
+ * Строка Telegram в блоке «Основное» (спец. accounts, раздел 6): «Привязан · Отвязать»
+ * или «Привязать». Привязка — тем же окном Telegram, что вход,
  * с пометкой «привязка»: вернётся человек на `/auth/{площадка}`, а оттуда — сюда.
  * «Отвязать» у последнего способа войти недоступна — с подсказкой (раздел 3).
  * И то и другое — после подтверждения владения (8.6): привязка — до ухода на площадку,
@@ -62,11 +62,10 @@ export class ProfileExternalLoginComponent {
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
 
-  protected readonly titleKey = computed(() =>
-    this.provider() === 'telegram' ? 'profile.external.telegram' as const : 'profile.external.vk' as const);
+  /** Единственная площадка — Telegram (спец. accounts, раздел 3) */
+  protected readonly titleKey = computed(() => 'profile.external.telegram' as const);
 
-  protected readonly linked = computed(() =>
-    this.provider() === 'telegram' ? this.logins().telegramLinked : this.logins().vkLinked);
+  protected readonly linked = computed(() => this.logins().telegramLinked);
 
   /** Этот вход — единственный способ войти: отвязать нельзя (раздел 3) */
   protected readonly isLast = computed(() => this.linked() && this.logins().loginCount <= 1);

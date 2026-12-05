@@ -106,7 +106,6 @@ X5DsMapf.Tests/
 │   ├── Auth/
 │   │   ├── PasswordAuthApiTests.cs       # Тесты API endpoints
 │   │   ├── TelegramLoginApiTests.cs      # вход Telegram на сайте (id_token)
-│   │   ├── VkIdApiTests.cs               # вход VK ID (FakeVkId вместо сети)
 │   │   ├── TelegramAuthApiTests.cs       # mini-app и его развилка
 │   │   └── MiniAppLaunchUnitTests.cs     # Юнит-тесты бизнес-логики
 │   ├── Invitation/
@@ -125,7 +124,7 @@ X5DsMapf.Tests/
 ├── Arranges/Given.cs                     # Given.ApiClient и готовые миры
 ├── EntityBuilders/                       # UserBuilder, TelegramLoginBuilder, TelegramInitDataBuilder и др.
 ├── Asserts/                              # HttpAssert, QueueAssert
-├── Mocks/                                # FakeMailSender, FakeVkId, FakeEmbedder, FakeChatClient
+├── Mocks/                                # FakeMailSender, FakeEmbedder, FakeChatClient
 ├── Containers/PostgresServer.cs          # общий PostgreSQL на прогон
 ├── Containers/QdrantServer.cs            # общий Qdrant на прогон, коллекция — своя у теста
 ├── TestHosts.cs                          # владелец приложений и баз теста
@@ -272,7 +271,7 @@ dotnet test --solution X5DsMapf.slnx    # перед сдачей — весь �
 
 - `UserBuilder("Vasya")` — пользователь; `.Please()` отдаёт `(token, profile)`. Права —
   `.WithPermissions(workspace.Id, PermissionEnum.…)` или `.WithAllPermissions(workspace.Id)`,
-  основное пространство — `.WithPrimaryWorkspace(...)`, входы — `.WithTelegram(id)`, `.WithVk(id)`,
+  основное пространство — `.WithPrimaryWorkspace(...)`, входы — `.WithTelegram(id)`,
   `.WithoutPassword()`, контакты — `.WithContacts(email, phone)`, админка — `.WithAdminRoles(...)`.
 - `WorkspaceBuilder("Котики и Собачки")` — пространство, `.CreatedAt(utc)` — давнее.
 - `WorkspaceInvitationBuilder(workspaceId, createdBy)` — приглашение с правами и сроком.

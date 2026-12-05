@@ -59,6 +59,6 @@ export default {
   "core.validation.stringLengthMax": "Не больше {max} символов",
   "core.validation.stringLengthMin": "Не меньше {min} символов",
   "core.validation.userNameFormat": "От {min} до {max} символов: латинские буквы, цифры, «_» и «.», начинается с буквы",
-  "core.validation.userNameReserved": "Логины вида tg123 и vk123 заняты под автоматические — выберите другой",
+  "core.validation.userNameReserved": "Логины вида tg123 заняты под автоматические — выберите другой",
   "core.validation.valueRequired": "Обязательное поле",
 } as const;

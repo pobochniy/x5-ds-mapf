@@ -42,8 +42,6 @@ docker run --restart unless-stopped -d --name dapi --network nginx-proxy-man \
   --env AdminOptions__SigningKey \
   --env Telegram__BotToken \
   --env TelegramLoginOptions__BotId \
-  --env VkIdOptions__AppId \
-  --env VkOptions__PrivateKey \
   --env MailOptions__Password \
   --env AssistantOptions__Providers__main__Endpoint \
   --env AssistantOptions__Providers__main__ApiKey \

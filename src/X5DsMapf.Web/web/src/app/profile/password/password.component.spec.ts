@@ -134,7 +134,7 @@ describe('ProfilePasswordComponent', () => {
     expect(el.querySelector('#password-set-fresh')).toBeNull();
   });
 
-  /** Свежий вход через Telegram или VK (8.3): новый пароль без старого */
+  /** Свежий вход через Telegram (8.3): новый пароль без старого */
   it('should set a new password without the current one after a fresh external login', async () => {
     await setup(true, true);
 
