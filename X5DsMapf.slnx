@@ -1,0 +1,16 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/X5DsMapf.Api/X5DsMapf.Api.csproj" />
+    <Project Path="src/X5DsMapf.Db/X5DsMapf.Db.csproj" />
+    <Project Path="src/X5DsMapf.Help/X5DsMapf.Help.csproj" />
+    <Project Path="src/X5DsMapf.Services/X5DsMapf.Services.csproj" />
+    <Project Path="src/X5DsMapf.Shared/X5DsMapf.Shared.csproj" />
+    <Project Path="src/X5DsMapf.Web/X5DsMapf.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/X5DsMapf.Tests/X5DsMapf.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/HelpCheck/HelpCheck.csproj" />
+  </Folder>
+</Solution>
