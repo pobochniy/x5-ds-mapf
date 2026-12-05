@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text;
 using X5DsMapf.Services.Services;
+using X5DsMapf.Services.Simulation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -425,6 +426,7 @@ public static class ServicesExtensions
         services.AddTransient<AdminAccessLogService>();
         services.AddTransient<DialogEvaluationService>();
         services.AddTransient<TelegramService>();
+        services.AddTransient<SimulationService>();
 
         // Суточная чистка приглашений — в пространства и в админку, — заброшенных пространств
         // и трасс ассистента (спец. authorization, 6.2 и 8; admin, 3.4; assistant, 13.1)
