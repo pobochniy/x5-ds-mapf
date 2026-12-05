@@ -1,0 +1,88 @@
+# Демо хакатона «Вайбкодинг добрых дел» (спец. simulation, 9): весь проект —
+# одной командой из корня репозитория:
+#
+#   docker compose -f docker-compose.demo.yml up --build
+#
+# затем открыть http://localhost:8080/simulation. Первая сборка занимает
+# несколько минут (образы API и клиента собираются из исходников).
+#
+# Остановка: Ctrl+C и `docker compose -f docker-compose.demo.yml down`
+# (данные Demo-базы и Qdrant — в томах ниже; `down -v` удалит и их).
+#
+# Секретов не нужно: симулятор публичный и stateless (спец. simulation, 7),
+# почта и ассистент в демо выключены настройками ниже
+
+name: x5dsmapf-demo
+
+services:
+  # Ядро шаблона: аккаунты и пространства демо-симулятору не нужны, но API
+  # при старте ходит в базу, а жюри может открыть и остальные разделы сайта
+  postgres-demo:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: x5dsmapfdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pg-demo-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d x5dsmapfdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Векторный индекс ядра: API без него не стартует (спец. infrastructure, 6).
+  # Эмбеддер не поднимается — поиск по смыслу в демо не нужен, индексация
+  # просто ждёт в очереди (корневой docker-compose.yml, комментарий к embeddings)
+  qdrant-demo:
+    image: qdrant/qdrant:v1.20.0
+    volumes:
+      - qdrant-demo-data:/qdrant/storage
+
+  # Миграции схемы — один раз, до первого старта API (иначе ядро стартует
+  # с пустой базой и воркеры сыпят ошибками в лог)
+  migrate-demo:
+    build:
+      context: .
+      dockerfile: src/X5DsMapf.Api/Dockerfile.api
+      target: migrate
+    environment:
+      ConnectionStrings__AppConnection: Host=postgres-demo;Port=5432;Database=x5dsmapfdb;Username=postgres;Password=postgres
+    depends_on:
+      postgres-demo:
+        condition: service_healthy
+
+  api-demo:
+    build:
+      context: .
+      dockerfile: src/X5DsMapf.Api/Dockerfile.api
+      target: runtime
+    environment:
+      # Значения из appsettings — заглушки под сервер (спец. infrastructure, 9);
+      # демо-адреса соседних контейнеров приезжают переменными окружения
+      ConnectionStrings__AppConnection: Host=postgres-demo;Port=5432;Database=x5dsmapfdb;Username=postgres;Password=postgres
+      QdrantOptions__Host: qdrant-demo
+      SearchOptions__EmbeddingsEndpoint: http://localhost:1/v1
+      ASPNETCORE_ENVIRONMENT: Production
+      # Qdrant поднимается параллельно с API: если первый старт не застал его
+      # готовым, контейнер перезапустится сам
+    restart: on-failure
+    depends_on:
+      migrate-demo:
+        condition: service_completed_successfully
+      qdrant-demo:
+        condition: service_started
+
+  # Клиент: прод-сборка Angular под nginx, /api — прокси на api-demo
+  web-demo:
+    build:
+      context: src/X5DsMapf.Web/web
+      dockerfile: Dockerfile.web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-demo
+
+volumes:
+  pg-demo-data:
+  qdrant-demo-data:

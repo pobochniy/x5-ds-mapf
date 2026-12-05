@@ -1,0 +1,48 @@
+# Образ API (спец. simulation, 9): runtime для жюри и целевая сцена migrate —
+# накатка миграций перед первым стартом. Контекст сборки — корень репозитория
+# (.dockerignore отсёк всё лишнее)
+
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+
+# Сначала манифесты — слой restore переиспользуется при правках кода
+COPY Directory.Build.props Directory.Packages.props global.json nuget.config ./
+COPY src/X5DsMapf.Shared/X5DsMapf.Shared.csproj src/X5DsMapf.Shared/
+COPY src/X5DsMapf.Db/X5DsMapf.Db.csproj src/X5DsMapf.Db/
+COPY src/X5DsMapf.Services/X5DsMapf.Services.csproj src/X5DsMapf.Services/
+COPY src/X5DsMapf.Help/X5DsMapf.Help.csproj src/X5DsMapf.Help/
+COPY src/X5DsMapf.Api/X5DsMapf.Api.csproj src/X5DsMapf.Api/
+RUN dotnet restore src/X5DsMapf.Api/X5DsMapf.Api.csproj
+
+COPY . .
+RUN dotnet publish src/X5DsMapf.Api/X5DsMapf.Api.csproj -c Release -o /app/publish --no-restore
+
+# Справка (спец. help, 6.4): боевая выкатка кладёт help/ в каталог выпуска с
+# manifest.json — демо-образ повторяет раскладку на месте, без ссылок и релизов
+RUN set -eu; cd /src/help; \
+    articles=$(find . -maxdepth 1 -name '*.md' ! -name '_*' -exec basename {} .md \; \
+      | LC_ALL=C sort | sed 's/.*/"&"/' | paste -sd, -); \
+    hash=$(find . -type f -name '*.md' | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -d' ' -f1); \
+    printf '{"commit":"demo","publishedAt":"%s","articles":[%s],"hash":"%s"}\n' \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$articles" "$hash" > manifest.json
+
+# ── Runtime ──
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+WORKDIR /app
+COPY --from=build /app/publish .
+COPY --from=build /src/help /app/help/current
+ENV ASPNETCORE_URLS=http://+:8080
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "X5DsMapf.Api.dll"]
+
+# ── Миграции ──
+# Одноразовая сцена demo-compose: накатывает схему базы и выходит.
+# Строка подключения — переменная окружения ConnectionStrings__AppConnection
+FROM build AS migrate
+WORKDIR /src
+RUN dotnet tool restore
+ENV PATH="/root/.dotnet/tools:${PATH}" \
+    DOTNET_CLI_TELEMETRY_OPTOUT=1
+ENTRYPOINT ["dotnet", "ef", "database", "update", \
+            "--project", "src/X5DsMapf.Db", \
+            "--startup-project", "src/X5DsMapf.Api"]

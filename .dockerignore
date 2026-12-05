@@ -1,0 +1,18 @@
+# Контекст сборки API-образа — корень репозитория (Directory.Build.props,
+# Directory.Packages.props, nuget.config и global.json лежат там). Лишнее не копировать:
+# сборка клиента, артефакты, тесты и документация API-образу не нужны
+.git
+**/bin/
+**/obj/
+**/node_modules/
+src/X5DsMapf.Web/
+tests/
+tools/
+IaC/
+specs/
+tech-debt/
+.github/
+.claude/
+.githooks/
+/*.md
+docker-compose*.yml
