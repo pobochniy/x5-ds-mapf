@@ -105,5 +105,46 @@
     "unknownPreset": "Unknown topology preset",
     "invalidTopology": "Topology failed validation",
     "tooLong": "The simulation did not finish in time"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "planogram": "Planogram",
+    "products": "Products",
+    "routes": "Routes"
+  },
+  "effect": {
+    "title": "How the result is achieved",
+    "walk": "Picker walk per order",
+    "throughput": "Throughput",
+    "ordersPerHour": "orders/hour per picker",
+    "heroes": "Hits: average distance to packing {before} m → {after} m",
+    "heavy": "Heavy items: {before} m → {after} m from packing",
+    "copairs": "Frequent pairs in adjacent slots: {before} → {after}",
+    "moved": "Products relocated: {count}"
+  },
+  "export": {
+    "planogram": "Planogram CSV",
+    "moves": "Moves CSV",
+    "routes": "Routes CSV"
+  },
+  "planogram": {
+    "hint": "Dots are products on slots; hover to see the product. Amber ring — product moved after optimization",
+    "shelf": "shelf",
+    "moved": "moved"
+  },
+  "products": {
+    "product": "Product",
+    "popularity": "Share",
+    "shelf": "Shelf",
+    "distance": "To packing",
+    "hero": "Best seller",
+    "heavy": "Heavy"
+  },
+  "routes": {
+    "order": "Order",
+    "orderN": "Order #{n}",
+    "items": "Items",
+    "distance": "Travel",
+    "time": "Time"
   }
 }

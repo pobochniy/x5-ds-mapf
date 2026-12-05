@@ -303,4 +303,112 @@ public static class ReSlottingOptimizer
         if (currentIdx >= 0) total += distances[currentIdx, start];
         return total;
     }
+
+    // ── Сводка «за счёт чего» (specs/product.md, 4.4) ──
+
+    /// <summary>
+    /// Разбор результата оптимизации для оператора: сколько товаров переехало,
+    /// насколько ближе к упаковке оказались хиты и тяжёлое, сколько частых пар
+    /// легли в соседние слоты, и крупнейшие перестановки. Считается по фактическим
+    /// «До» и «После» раскладкам — честные метры, а не оценка оптимизатора
+    /// </summary>
+    public static OptimizationSummaryDto BuildSummary(TopologyDto before, TopologyDto after)
+    {
+        var packing = PackingReference(before);
+        var beforeMap = SkuSlotMap(before);
+        var afterMap = SkuSlotMap(after);
+
+        var heroes = SkuCatalog.All
+            .OrderByDescending(x => x.Popularity)
+            .ThenBy(x => x.Id, StringComparer.Ordinal)
+            .Take(HeroCount)
+            .Select(x => x.Id)
+            .ToHashSet(StringComparer.Ordinal);
+
+        double heroBefore = 0, heroAfter = 0;
+        double heavyBefore = 0, heavyAfter = 0;
+        var heroCount = 0;
+        var heavyCount = 0;
+        var moves = new List<SkuMoveDto>();
+
+        foreach (var sku in SkuCatalog.All)
+        {
+            if (!beforeMap.TryGetValue(sku.Id, out var bf)) continue;
+            if (!afterMap.TryGetValue(sku.Id, out var af)) continue;
+
+            var distBefore = ManhattanCells(bf, packing);
+            var distAfter = ManhattanCells(af, packing);
+
+            if (heroes.Contains(sku.Id))
+            {
+                heroBefore += distBefore;
+                heroAfter += distAfter;
+                heroCount++;
+            }
+
+            if (sku.WeightKg >= HeavyKg)
+            {
+                heavyBefore += distBefore;
+                heavyAfter += distAfter;
+                heavyCount++;
+            }
+
+            if (bf.X != af.X || bf.Y != af.Y)
+            {
+                moves.Add(new SkuMoveDto
+                {
+                    SkuId = sku.Id,
+                    Name = sku.Name,
+                    DistanceMovedMeters = ManhattanCells(bf, af) * PickerSimulation.CellMeters
+                });
+            }
+        }
+
+        var m = PickerSimulation.CellMeters;
+        return new OptimizationSummaryDto
+        {
+            MovedSkus = moves.Count,
+            HeroDistBefore = heroCount > 0 ? heroBefore / heroCount * m : 0,
+            HeroDistAfter = heroCount > 0 ? heroAfter / heroCount * m : 0,
+            HeavyDistBefore = heavyCount > 0 ? heavyBefore / heavyCount * m : 0,
+            HeavyDistAfter = heavyCount > 0 ? heavyAfter / heavyCount * m : 0,
+            CoPairsAdjacentBefore = CountAdjacentPairs(beforeMap),
+            CoPairsAdjacentAfter = CountAdjacentPairs(afterMap),
+            TopMoves = [.. moves.OrderByDescending(x => x.DistanceMovedMeters).Take(12)]
+        };
+    }
+
+    /// <summary>SKU → клетка-проход его слота</summary>
+    private static Dictionary<string, CellDto> SkuSlotMap(TopologyDto topology)
+    {
+        var map = new Dictionary<string, CellDto>(StringComparer.Ordinal);
+        foreach (var shelf in topology.Shelves)
+        {
+            foreach (var slot in shelf.Slots)
+            {
+                if (slot.SkuId != null) map[slot.SkuId] = slot.Facing;
+            }
+        }
+
+        return map;
+    }
+
+    /// <summary>Сколько частых пар ко-occurrence стоят в соседних слотах (радиус — как в бонусе)</summary>
+    private static int CountAdjacentPairs(Dictionary<string, CellDto> map)
+    {
+        var count = 0;
+        foreach (var (a, b, _) in SkuCatalog.CoOccurrences)
+        {
+            if (!map.TryGetValue(a, out var fa)) continue;
+            if (!map.TryGetValue(b, out var fb)) continue;
+            if (ManhattanCells(fa, fb) < CoBuyRadius) count++;
+        }
+
+        return count;
+    }
+
+    private static CellDto PackingReference(TopologyDto topology) =>
+        topology.PackingCells.Count > 0 ? topology.PackingCells[0] : new CellDto { X = 0, Y = 0 };
+
+    private static int ManhattanCells(CellDto a, CellDto b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
 }

@@ -4649,6 +4649,30 @@ export interface components {
             /** Format: int32 */
             considered: number;
         };
+        OptimizationSummaryDto: {
+            /** Format: int32 */
+            movedSkus: number;
+            /** Format: double */
+            heroDistBefore: number;
+            /** Format: double */
+            heroDistAfter: number;
+            /** Format: double */
+            heavyDistBefore: number;
+            /** Format: double */
+            heavyDistAfter: number;
+            /** Format: int32 */
+            coPairsAdjacentBefore: number;
+            /** Format: int32 */
+            coPairsAdjacentAfter: number;
+            topMoves: components["schemas"]["SkuMoveDto"][];
+        };
+        OrderRouteDto: {
+            steps: components["schemas"]["OrderRouteStepDto"][];
+        };
+        OrderRouteStepDto: {
+            skuId: string;
+            facing: components["schemas"]["CellDto"];
+        };
         OrderSummaryDto: {
             /** Format: int32 */
             number: number;
@@ -4657,6 +4681,7 @@ export interface components {
             pickTimeSeconds: number;
             /** Format: double */
             distanceMeters: number;
+            route: components["schemas"]["OrderRouteDto"];
         };
         /**
          * Format: int32
@@ -4812,6 +4837,8 @@ export interface components {
             catalog: components["schemas"]["SkuDto"][];
             traceAfter: components["schemas"]["SimulationTickDto"][];
             heatmapAfter: number[][];
+            ordersAfter: components["schemas"]["OrderSummaryDto"][];
+            summary: components["schemas"]["OptimizationSummaryDto"];
             /** Format: double */
             distanceImprovementPercent: number;
         };
@@ -4865,6 +4892,12 @@ export interface components {
             volumeLiters: number;
             /** Format: int32 */
             pickTicks: number;
+        };
+        SkuMoveDto: {
+            skuId: string;
+            name: string;
+            /** Format: double */
+            distanceMovedMeters: number;
         };
         TelegramAuthDto: {
             initData?: string | null;

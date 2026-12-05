@@ -328,7 +328,8 @@ public sealed class PickerSimulation
                 Number = picker.Order.Number,
                 SkuIds = [.. picker.Order.SkuIds],
                 PickTimeSeconds = (tick - picker.OrderStartedAtTick) * TickSeconds,
-                DistanceMeters = (picker.DistanceCells - picker.OrderDistanceStart) * CellMeters
+                DistanceMeters = (picker.DistanceCells - picker.OrderDistanceStart) * CellMeters,
+                Route = BuildRoute(picker.Trips)
             });
             picker.CompletedOrders++;
             picker.PickTimeSumSeconds += (tick - picker.OrderStartedAtTick) * TickSeconds;
@@ -342,6 +343,29 @@ public sealed class PickerSimulation
         picker.RouteIndex = 0;
         picker.SegmentVisit = null;
         picker.Activity = PickerActivity.Idle;
+    }
+
+    /// <summary>
+    /// Маршрут обхода заказа: тележки подряд, внутри тележки — слоты в порядке обхода
+    /// (спец. product.md, 4.3). Это то, что пикер получает как задание: куда идти и
+    /// что брать, шаг за шагом
+    /// </summary>
+    private static OrderRouteDto BuildRoute(List<List<Visit>> trips)
+    {
+        var route = new OrderRouteDto();
+        foreach (var trip in trips)
+        {
+            foreach (var visit in trip)
+            {
+                route.Steps.Add(new OrderRouteStepDto
+                {
+                    SkuId = visit.SkuId,
+                    Facing = new CellDto { X = visit.Facing.X, Y = visit.Facing.Y }
+                });
+            }
+        }
+
+        return route;
     }
 
     // ── Маршруты ──
@@ -393,7 +417,7 @@ public sealed class PickerSimulation
         {
             if (!_skuSlots.TryGetValue(skuId, out var slot)) continue; // SKU не выложен — пропуск
             var sku = SkuCatalog.ById[skuId];
-            visits.Add(new Visit(slot.Facing, sku.PickTicks, sku.Zone, sku.WeightKg, sku.VolumeLiters));
+            visits.Add(new Visit(skuId, slot.Facing, sku.PickTicks, sku.Zone, sku.WeightKg, sku.VolumeLiters));
         }
 
         var byZone = visits.GroupBy(v => v.Zone).OrderBy(g => g.Key).SelectMany(g => g).ToList();
@@ -687,7 +711,7 @@ public sealed class PickerSimulation
         };
     }
 
-    private readonly record struct Visit(CellDto Facing, int PickTicks, int Zone, double WeightKg, double VolumeLiters);
+    private readonly record struct Visit(string SkuId, CellDto Facing, int PickTicks, int Zone, double WeightKg, double VolumeLiters);
 
     private sealed class PickerState
     {

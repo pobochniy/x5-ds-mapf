@@ -14,6 +14,24 @@ export type SkuModel = ApiSchema<'SkuDto'>;
 /** Топология даркстора: сетка, стеллажи, упаковка (спец. simulation, 2) */
 export type TopologyModel = ApiSchema<'TopologyDto'>;
 
+/** Клетка сетки: координаты в шагах по 0.6 м */
+export type CellModel = ApiSchema<'CellDto'>;
+
+/** Стеллаж: прямоугольник ячеек зоны со слотами */
+export type ShelfModel = ApiSchema<'ShelfDto'>;
+
+/** Слот стеллажа: проход и стоящий на нём SKU */
+export type ShelfSlotModel = ApiSchema<'ShelfSlotDto'>;
+
+/** Завершённый заказ: состав, время, пробег и маршрут обхода */
+export type OrderSummaryModel = ApiSchema<'OrderSummaryDto'>;
+
+/** Маршрут заказа: последовательность слотов обхода */
+export type OrderRouteModel = ApiSchema<'OrderRouteDto'>;
+
+/** Сводка «за счёт чего» оптимизация дала эффект */
+export type OptimizationSummaryModel = ApiSchema<'OptimizationSummaryDto'>;
+
 /** Запрос на прогон или оптимизацию (спец. simulation, 7) */
 export type SimulationRunRequestModel = ApiSchema<'SimulationRunRequestDto'>;
 

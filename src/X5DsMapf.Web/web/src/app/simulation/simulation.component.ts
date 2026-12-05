@@ -4,9 +4,14 @@ import {
 import { FormsModule } from '@angular/forms';
 import { SimulationApiService } from './simulation-api.service';
 import {
-  SceneData, SimulationMetricsModel, SimulationOptimizeResponseModel, SimulationPresetModel,
-  SimulationRunRequestModel, SimulationRunResponseModel, SimulationTickModel, TopologyModel
+  CellModel, OrderSummaryModel, SceneData, ShelfModel, SimulationMetricsModel,
+  SimulationOptimizeResponseModel, SimulationPresetModel, SimulationRunRequestModel,
+  SimulationRunResponseModel, SimulationTickModel, SkuModel, TopologyModel
 } from './simulation.models';
+import {
+  buildEffectBreakdown, buildProductRows, buildRouteSteps, exportMovesCsv, exportPlanogramCsv,
+  exportRoutesCsv, ProductRow, RouteStepView
+} from './simulation-views';
 import { injectI18n } from '../shared/i18n/inject-i18n';
 import { formatNumber } from '../shared/i18n/format.util';
 import { SIMULATION_SCOPES } from './simulation.scopes';
@@ -146,6 +151,109 @@ export class SimulationComponent implements OnInit, OnDestroy {
 
   /** Всего кадров в текущей сцене — для скраббера проигрывателя */
   protected readonly totalFrames = computed(() => this.scene()?.trace.length ?? 0);
+
+  // ── Вьюхи продукта (specs/product.md, 4): вкладки правой панели ──
+
+  /** Вкладка правой панели: обзор (метрики+эффект) / раскладка / товары / маршруты */
+  readonly panelTab = signal<'overview' | 'planogram' | 'products' | 'routes'>('overview');
+
+  /** Заказ, выбранный во вкладке «Маршруты» */
+  readonly selectedOrderNum = signal<number | null>(null);
+
+  /** Каталог текущего прогона (у всех фаз общий) */
+  protected readonly catalog = computed<SkuModel[]>(
+    () => this.optimizeResult()?.catalog ?? this.runResult()?.catalog ?? []
+  );
+
+  /** Раскладка текущей фазы: «До» — прогон, «После» — оптимизация */
+  protected readonly viewTopology = computed<TopologyModel | null>(() => {
+    const opt = this.optimizeResult();
+    if (this.mode() === 'compare' && opt != null && this.phase() === 'after') return opt.optimizedTopology;
+    return this.runResult()?.topology ?? null;
+  });
+
+  /** Раскладка другой фазы — для пометки «переехал» у товаров */
+  protected readonly compareTopology = computed<TopologyModel | null>(() => {
+    const opt = this.optimizeResult();
+    if (this.mode() === 'compare' && opt != null) {
+      return this.phase() === 'after' ? this.runResult()?.topology ?? null : opt.optimizedTopology;
+    }
+    return null;
+  });
+
+  /** Строки списка продуктов (вкладка «Товары») */
+  protected readonly productRows = computed<ProductRow[]>(() => {
+    const topo = this.viewTopology();
+    if (topo == null) return [];
+    return buildProductRows(this.catalog(), topo, this.compareTopology(), topo.packingCells[0] ?? null);
+  });
+
+  /** Заказы текущей фазы */
+  protected readonly phaseOrders = computed<OrderSummaryModel[]>(() => {
+    const opt = this.optimizeResult();
+    if (this.mode() === 'compare' && opt != null && this.phase() === 'after') return opt.ordersAfter ?? [];
+    return this.runResult()?.orders ?? [];
+  });
+
+  /** Выбранный заказ (или первый в потоке) */
+  protected readonly selectedOrder = computed<OrderSummaryModel | null>(() => {
+    const orders = this.phaseOrders();
+    if (orders.length === 0) return null;
+    const num = this.selectedOrderNum();
+    return orders.find(o => o.number === num) ?? orders[0];
+  });
+
+  /** Шаги маршрута выбранного заказа (вкладка «Маршруты») */
+  protected readonly routeSteps = computed<RouteStepView[]>(() => {
+    const order = this.selectedOrder();
+    if (order == null) return [];
+    return buildRouteSteps(order, this.catalog(), this.viewTopology()?.packingCells[0] ?? null);
+  });
+
+  /** Эффект: пробег → секунды → пропускная способность (вкладка «Обзор») */
+  protected readonly effectBreakdown = computed(() => {
+    const m = this.metrics();
+    if (m == null) return null;
+    return buildEffectBreakdown(
+      m.before.averageDistanceMeters, m.after.averageDistanceMeters,
+      m.before.averagePickTimeSeconds, m.after.averagePickTimeSeconds
+    );
+  });
+
+  /** Сводка «за счёт чего» от сервера (режим сравнения) */
+  protected readonly optSummary = computed(() => this.optimizeResult()?.summary ?? null);
+
+  // ── Экспорт (specs/product.md, 4.5) ──
+
+  protected exportPlanogram(): void {
+    const topo = this.viewTopology();
+    if (topo == null) return;
+    this.downloadCsv(`planogram-${this.presetId()}.csv`, exportPlanogramCsv(topo, this.catalog()));
+  }
+
+  protected exportMoves(): void {
+    const before = this.runResult()?.topology;
+    const after = this.optimizeResult()?.optimizedTopology;
+    if (before == null || after == null) return;
+    this.downloadCsv('moves.csv', exportMovesCsv(before, after, this.catalog()));
+  }
+
+  protected exportRoutes(): void {
+    const order = this.selectedOrder();
+    if (order == null) return;
+    this.downloadCsv(`routes-order-${order.number}.csv`, exportRoutesCsv(order, this.catalog()));
+  }
+
+  private downloadCsv(filename: string, content: string): void {
+    // BOM — чтобы Excel открыл UTF-8 CSV с кириллицей без кракозябр
+    const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   /** Подпись текущего шага витрины: ключи только литералы (типы i18n) */
   protected showcaseCaption(): string {
@@ -459,6 +567,31 @@ export class SimulationComponent implements OnInit, OnDestroy {
     const preset = this.presets().find(x => x.id === this.presetId());
     return preset?.description ?? '';
   });
+
+  // ── Хелперы вьюх продукта ──
+
+  /** Цвет температурной зоны — те же тона, что на 2D-сцене и 3D-зале */
+  protected zoneColor(zone: number): string {
+    return ZONE_COLORS[zone] ?? ZONE_COLORS[0];
+  }
+
+  /** Название SKU по id (для подсказок планограммы и маршрутов) */
+  protected skuName(skuId: string | null): string {
+    if (skuId == null) return '';
+    return this.catalog().find(s => s.id === skuId)?.name ?? skuId;
+  }
+
+  /** SKU, переехавшие между фазами — подсветка в планограмме и пометка в товарах */
+  protected readonly movedSkuIds = computed<ReadonlySet<string>>(
+    () => new Set(this.productRows().filter(r => r.moved).map(r => r.skuId))
+  );
+
+  /** Номера заказов текущей фазы — для селекта маршрутов */
+  protected readonly orderNumbers = computed<number[]>(() => this.phaseOrders().map(o => o.number));
+
+  protected selectOrder(num: string): void {
+    this.selectedOrderNum.set(num === '' ? null : +num);
+  }
 
   private stop(): void {
     this.stopAnimation();

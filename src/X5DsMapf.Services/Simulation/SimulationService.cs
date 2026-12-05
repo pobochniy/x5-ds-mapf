@@ -78,6 +78,8 @@ public class SimulationService
             Catalog = [.. SkuCatalog.All],
             TraceAfter = Decimate(after.Trace),
             HeatmapAfter = after.Heatmap,
+            OrdersAfter = after.Orders,
+            Summary = ReSlottingOptimizer.BuildSummary(topology, optimized),
             DistanceImprovementPercent = improvement
         };
     }

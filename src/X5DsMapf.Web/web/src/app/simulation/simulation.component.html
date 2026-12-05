@@ -214,75 +214,246 @@
       </div>
     </main>
 
-    <!-- ── Дашборд метрик ── -->
+    <!-- ── Правая панель: вьюхи продукта (specs/product.md, 4) ── -->
     <aside class="sim-metrics-wrap">
-      <h2 class="sim-metrics-title">
-        {{ mode() === 'compare' ? i18n.t('simulation.metrics.compareTitle') : i18n.t('simulation.metrics.title') }}
-      </h2>
+      <div class="sim-tabs" role="tablist">
+        <button type="button" role="tab" class="sim-tab" id="sim-tab-overview"
+                [class.on]="panelTab() === 'overview'" (click)="panelTab.set('overview')">
+          {{ i18n.t('simulation.tabs.overview') }}
+        </button>
+        <button type="button" role="tab" class="sim-tab" id="sim-tab-planogram"
+                [class.on]="panelTab() === 'planogram'" (click)="panelTab.set('planogram')">
+          {{ i18n.t('simulation.tabs.planogram') }}
+        </button>
+        <button type="button" role="tab" class="sim-tab" id="sim-tab-products"
+                [class.on]="panelTab() === 'products'" (click)="panelTab.set('products')">
+          {{ i18n.t('simulation.tabs.products') }}
+        </button>
+        <button type="button" role="tab" class="sim-tab" id="sim-tab-routes"
+                [class.on]="panelTab() === 'routes'" (click)="panelTab.set('routes')">
+          {{ i18n.t('simulation.tabs.routes') }}
+        </button>
+      </div>
 
-      @if (metrics(); as m) {
-        <div class="sim-cards" id="sim-metrics">
-          <div class="sim-card sim-card-hero">
-            <div class="sim-card-label">{{ i18n.t('simulation.metrics.distance') }}</div>
-            @if (mode() === 'compare') {
-              <div class="sim-card-compare">
-                <span class="sim-card-old">{{ format(m.before.averageDistanceMeters) }}</span>
-                <span class="sim-card-arrow">→</span>
-                <span class="sim-card-value">{{ format(m.after.averageDistanceMeters) }}</span>
+      @switch (panelTab()) {
+        <!-- ── Обзор: метрики + объяснение эффекта + экспорт ── -->
+        @case ('overview') {
+          <div class="sim-tab-body">
+            @if (metrics(); as m) {
+              <div class="sim-cards" id="sim-metrics">
+                <div class="sim-card sim-card-hero">
+                  <div class="sim-card-label">{{ i18n.t('simulation.metrics.distance') }}</div>
+                  @if (mode() === 'compare') {
+                    <div class="sim-card-compare">
+                      <span class="sim-card-old">{{ format(m.before.averageDistanceMeters) }}</span>
+                      <span class="sim-card-arrow">→</span>
+                      <span class="sim-card-value">{{ format(m.after.averageDistanceMeters) }}</span>
+                    </div>
+                  } @else {
+                    <div class="sim-card-value">{{ format(m.before.averageDistanceMeters) }}</div>
+                  }
+                  <div class="sim-card-unit">{{ i18n.t('simulation.unit.meters') }} / {{ i18n.t('simulation.unit.order') }}</div>
+                </div>
+
+                <div class="sim-card">
+                  <div class="sim-card-label">{{ i18n.t('simulation.metrics.congestion') }}</div>
+                  @if (mode() === 'compare') {
+                    <div class="sim-card-compare">
+                      <span class="sim-card-old">{{ format(m.before.congestionDelayPercent) }}%</span>
+                      <span class="sim-card-arrow">→</span>
+                      <span class="sim-card-value">{{ format(m.after.congestionDelayPercent) }}%</span>
+                    </div>
+                  } @else {
+                    <div class="sim-card-value">{{ format(m.before.congestionDelayPercent) }}%</div>
+                  }
+                </div>
+
+                <div class="sim-card">
+                  <div class="sim-card-label">{{ i18n.t('simulation.metrics.ordersPerHour') }}</div>
+                  @if (mode() === 'compare') {
+                    <div class="sim-card-compare">
+                      <span class="sim-card-old">{{ format(m.before.ordersPerPickerHour) }}</span>
+                      <span class="sim-card-arrow">→</span>
+                      <span class="sim-card-value">{{ format(m.after.ordersPerPickerHour) }}</span>
+                    </div>
+                  } @else {
+                    <div class="sim-card-value">{{ format(m.before.ordersPerPickerHour) }}</div>
+                  }
+                </div>
+
+                <div class="sim-card">
+                  <div class="sim-card-label">{{ i18n.t('simulation.metrics.completed') }}</div>
+                  <div class="sim-card-value">{{ m.before.completedOrders }}<span class="sim-card-dim"> / {{ i18n.t('simulation.unit.orders') }}</span></div>
+                </div>
+              </div>
+
+              @if (mode() === 'compare' && effectBreakdown(); as eff) {
+                <div class="sim-effect" id="sim-effect">
+                  <h3 class="sim-effect-title">{{ i18n.t('simulation.effect.title') }}</h3>
+                  <div class="sim-effect-row">
+                    <span class="sim-effect-key">{{ i18n.t('simulation.effect.walk') }}</span>
+                    <span class="sim-effect-val">
+                      {{ format(eff.walkSecondsBefore) }} {{ i18n.t('simulation.unit.seconds') }}
+                      → {{ format(eff.walkSecondsAfter) }} {{ i18n.t('simulation.unit.seconds') }}
+                      (−{{ format(eff.walkSecondsSaved) }})
+                    </span>
+                  </div>
+                  <div class="sim-effect-row">
+                    <span class="sim-effect-key">{{ i18n.t('simulation.effect.throughput') }}</span>
+                    <span class="sim-effect-val sim-effect-good">
+                      +{{ format(eff.throughputGainPercent) }}% {{ i18n.t('simulation.effect.ordersPerHour') }}
+                    </span>
+                  </div>
+
+                  @if (optSummary(); as sum) {
+                    <ul class="sim-effect-reasons">
+                      <li>{{ i18n.t('simulation.effect.heroes', { before: format(sum.heroDistBefore), after: format(sum.heroDistAfter) }) }}</li>
+                      <li>{{ i18n.t('simulation.effect.heavy', { before: format(sum.heavyDistBefore), after: format(sum.heavyDistAfter) }) }}</li>
+                      <li>{{ i18n.t('simulation.effect.copairs', { before: sum.coPairsAdjacentBefore, after: sum.coPairsAdjacentAfter }) }}</li>
+                      <li>{{ i18n.t('simulation.effect.moved', { count: sum.movedSkus }) }}</li>
+                    </ul>
+                  }
+                </div>
+              }
+            } @else {
+              <div class="sim-empty">{{ i18n.t('simulation.status.empty') }}</div>
+            }
+
+            <div class="sim-export">
+              <button type="button" class="sim-btn sim-btn-ghost sim-btn-sm" id="sim-export-planogram"
+                      [disabled]="viewTopology() == null" (click)="exportPlanogram()">
+                ⬇ {{ i18n.t('simulation.export.planogram') }}
+              </button>
+              @if (mode() === 'compare') {
+                <button type="button" class="sim-btn sim-btn-ghost sim-btn-sm" id="sim-export-moves" (click)="exportMoves()">
+                  ⬇ {{ i18n.t('simulation.export.moves') }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ── Планограмма: что где лежит ── -->
+        @case ('planogram') {
+          <div class="sim-tab-body">
+            @if (viewTopology(); as topo) {
+              <p class="sim-tab-hint">{{ i18n.t('simulation.planogram.hint') }}</p>
+              <svg class="sim-planogram" [attr.viewBox]="'0 0 ' + topo.width + ' ' + topo.height"
+                   role="img" [attr.aria-label]="i18n.t('simulation.tabs.planogram')">
+                <rect x="0" y="0" [attr.width]="topo.width" [attr.height]="topo.height" fill="#0d1420" />
+                @for (shelf of topo.shelves; track shelf.id) {
+                  <rect [attr.x]="shelf.x" [attr.y]="shelf.y" [attr.width]="shelf.widthCells"
+                        [attr.height]="shelf.heightCells" [attr.fill]="zoneColor(shelf.zone)"
+                        fill-opacity="0.85" stroke="rgba(0,0,0,0.35)" stroke-width="0.06" rx="0.18" />
+                }
+                @for (shelf of topo.shelves; track shelf.id) {
+                  @for (slot of shelf.slots; track $index) {
+                    @if (slot.skuId) {
+                      <circle [attr.cx]="slot.facing.x + 0.5" [attr.cy]="slot.facing.y + 0.5" r="0.34"
+                              [attr.fill]="zoneColor(shelf.zone)"
+                              [attr.stroke]="movedSkuIds().has(slot.skuId) ? '#f59e0b' : 'rgba(255,255,255,0.75)'"
+                              [attr.stroke-width]="movedSkuIds().has(slot.skuId) ? 0.16 : 0.06">
+                        <title>{{ skuName(slot.skuId) }} · {{ i18n.t('simulation.planogram.shelf') }} {{ shelf.id }}</title>
+                      </circle>
+                    }
+                  }
+                }
+              </svg>
+              <div class="sim-legend sim-legend-compact">
+                <span class="sim-legend-item"><i class="sim-swatch" style="background:#f59e0b"></i>{{ i18n.t('simulation.legend.dry') }}</span>
+                <span class="sim-legend-item"><i class="sim-swatch" style="background:#3b82f6"></i>{{ i18n.t('simulation.legend.cool') }}</span>
+                <span class="sim-legend-item"><i class="sim-swatch" style="background:#06b6d4"></i>{{ i18n.t('simulation.legend.frozen') }}</span>
+                <span class="sim-legend-item"><i class="sim-swatch sim-swatch-round" style="border:2px solid #f59e0b"></i>{{ i18n.t('simulation.planogram.moved') }}</span>
+              </div>
+              <div class="sim-export">
+                <button type="button" class="sim-btn sim-btn-ghost sim-btn-sm" (click)="exportPlanogram()">
+                  ⬇ {{ i18n.t('simulation.export.planogram') }}
+                </button>
               </div>
             } @else {
-              <div class="sim-card-value">{{ format(m.before.averageDistanceMeters) }}</div>
+              <div class="sim-empty">{{ i18n.t('simulation.status.empty') }}</div>
             }
-            <div class="sim-card-unit">{{ i18n.t('simulation.unit.meters') }} / {{ i18n.t('simulation.unit.order') }}</div>
           </div>
+        }
 
-          <div class="sim-card">
-            <div class="sim-card-label">{{ i18n.t('simulation.metrics.congestion') }}</div>
-            @if (mode() === 'compare') {
-              <div class="sim-card-compare">
-                <span class="sim-card-old">{{ format(m.before.congestionDelayPercent) }}%</span>
-                <span class="sim-card-arrow">→</span>
-                <span class="sim-card-value">{{ format(m.after.congestionDelayPercent) }}%</span>
-              </div>
+        <!-- ── Товары: список продуктов ── -->
+        @case ('products') {
+          <div class="sim-tab-body">
+            @if (productRows().length > 0) {
+              <table class="sim-products" id="sim-products">
+                <thead>
+                  <tr>
+                    <th>{{ i18n.t('simulation.products.product') }}</th>
+                    <th class="ta-r">{{ i18n.t('simulation.products.popularity') }}</th>
+                    <th class="ta-r">{{ i18n.t('simulation.products.shelf') }}</th>
+                    <th class="ta-r">{{ i18n.t('simulation.products.distance') }}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of productRows(); track row.skuId) {
+                    <tr [class.row-moved]="row.moved">
+                      <td class="sim-prod-name">
+                        @if (row.isHero) { <span class="sim-badge sim-badge-hero" title="{{ i18n.t('simulation.products.hero') }}">★</span> }
+                        @if (row.isHeavy) { <span class="sim-badge sim-badge-heavy" title="{{ i18n.t('simulation.products.heavy') }}">⚖</span> }
+                        {{ row.name }}
+                        @if (row.moved) { <span class="sim-badge sim-badge-moved" title="{{ i18n.t('simulation.planogram.moved') }}">⇄</span> }
+                      </td>
+                      <td class="ta-r">{{ format(row.popularity * 100) }}%</td>
+                      <td class="ta-r">{{ row.shelfId == null ? '—' : row.shelfId }}</td>
+                      <td class="ta-r">{{ row.placed ? format(row.distanceToPackingM) + ' ' + i18n.t('simulation.unit.meters') : '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             } @else {
-              <div class="sim-card-value">{{ format(m.before.congestionDelayPercent) }}%</div>
+              <div class="sim-empty">{{ i18n.t('simulation.status.empty') }}</div>
             }
           </div>
+        }
 
-          <div class="sim-card">
-            <div class="sim-card-label">{{ i18n.t('simulation.metrics.ordersPerHour') }}</div>
-            @if (mode() === 'compare') {
-              <div class="sim-card-compare">
-                <span class="sim-card-old">{{ format(m.before.ordersPerPickerHour) }}</span>
-                <span class="sim-card-arrow">→</span>
-                <span class="sim-card-value">{{ format(m.after.ordersPerPickerHour) }}</span>
-              </div>
+        <!-- ── Маршруты: новый маршрут пикеру ── -->
+        @case ('routes') {
+          <div class="sim-tab-body">
+            @if (phaseOrders().length > 0) {
+              <label class="sim-field" for="sim-order-select">
+                <span class="sim-field-label">{{ i18n.t('simulation.routes.order') }}</span>
+                <select class="sim-select" id="sim-order-select" [value]="selectedOrder()?.number ?? ''"
+                        (change)="selectOrder($any($event.target).value)">
+                  @for (num of orderNumbers(); track num) {
+                    <option [value]="num">{{ i18n.t('simulation.routes.orderN', { n: num }) }}</option>
+                  }
+                </select>
+              </label>
+
+              @if (selectedOrder(); as order) {
+                <div class="sim-route-meta">
+                  <span>{{ i18n.t('simulation.routes.items') }}: {{ order.skuIds.length }}</span>
+                  <span>{{ i18n.t('simulation.routes.distance') }}: {{ format(order.distanceMeters) }} {{ i18n.t('simulation.unit.meters') }}</span>
+                  <span>{{ i18n.t('simulation.routes.time') }}: {{ format(order.pickTimeSeconds) }} {{ i18n.t('simulation.unit.seconds') }}</span>
+                </div>
+                <ol class="sim-route" id="sim-route">
+                  @for (step of routeSteps(); track step.index) {
+                    <li class="sim-route-step">
+                      <span class="sim-route-n">{{ step.index }}</span>
+                      <span class="sim-route-sku">{{ step.name }}</span>
+                      <span class="sim-route-cell">({{ step.facing.x }}, {{ step.facing.y }})</span>
+                      @if (step.segmentM > 0) {
+                        <span class="sim-route-seg">{{ format(step.segmentM) }} {{ i18n.t('simulation.unit.meters') }}</span>
+                      }
+                    </li>
+                  }
+                </ol>
+                <div class="sim-export">
+                  <button type="button" class="sim-btn sim-btn-ghost sim-btn-sm" id="sim-export-routes" (click)="exportRoutes()">
+                    ⬇ {{ i18n.t('simulation.export.routes') }}
+                  </button>
+                </div>
+              }
             } @else {
-              <div class="sim-card-value">{{ format(m.before.ordersPerPickerHour) }}</div>
+              <div class="sim-empty">{{ i18n.t('simulation.status.empty') }}</div>
             }
           </div>
-
-          <div class="sim-card">
-            <div class="sim-card-label">{{ i18n.t('simulation.metrics.time') }}</div>
-            @if (mode() === 'compare') {
-              <div class="sim-card-compare">
-                <span class="sim-card-old">{{ format(m.before.averagePickTimeSeconds) }}</span>
-                <span class="sim-card-arrow">→</span>
-                <span class="sim-card-value">{{ format(m.after.averagePickTimeSeconds) }}</span>
-              </div>
-            } @else {
-              <div class="sim-card-value">{{ format(m.before.averagePickTimeSeconds) }}</div>
-            }
-            <div class="sim-card-unit">{{ i18n.t('simulation.unit.seconds') }}</div>
-          </div>
-
-          <div class="sim-card">
-            <div class="sim-card-label">{{ i18n.t('simulation.metrics.completed') }}</div>
-            <div class="sim-card-value">{{ m.before.completedOrders }}<span class="sim-card-dim"> / {{ i18n.t('simulation.unit.orders') }}</span></div>
-          </div>
-        </div>
-      } @else {
-        <div class="sim-empty">{{ i18n.t('simulation.status.empty') }}</div>
+        }
       }
 
       <div class="sim-preset-info" id="sim-presets-info">{{ presetDescription() }}</div>

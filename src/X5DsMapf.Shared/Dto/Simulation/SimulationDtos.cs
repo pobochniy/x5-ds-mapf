@@ -160,7 +160,23 @@ public class SimulationMetricsDto
     public long TotalTicks { get; set; }
 }
 
-/// <summary>Завершённый заказ: состав, время и пробег (спец. simulation, 5)</summary>
+/// <summary>Шаг маршрута сборки заказа: слот-проход, куда идёт пикер, и товар на нём</summary>
+public class OrderRouteStepDto
+{
+    public string SkuId { get; set; } = string.Empty;
+    public CellDto Facing { get; set; } = new();
+}
+
+/// <summary>
+/// Маршрут сборки заказа — последовательность слотов обхода (спец. product.md, 4.3):
+/// «новый маршрут пикеру» как применимый результат, а не абстрактный пробег
+/// </summary>
+public class OrderRouteDto
+{
+    public List<OrderRouteStepDto> Steps { get; set; } = [];
+}
+
+/// <summary>Завершённый заказ: состав, время, пробег и маршрут обхода (спец. simulation, 5)</summary>
 public class OrderSummaryDto
 {
     public int Number { get; set; }
@@ -169,6 +185,9 @@ public class OrderSummaryDto
     public double PickTimeSeconds { get; set; }
     /// <summary>Пробег пикера на заказ, метры</summary>
     public double DistanceMeters { get; set; }
+
+    /// <summary>Порядок обхода слотов на этот заказ (тележки подряд)</summary>
+    public OrderRouteDto Route { get; set; } = new();
 }
 
 /// <summary>Результат прогона смены (спец. simulation, 7)</summary>
@@ -190,6 +209,41 @@ public class SimulationRunResponseDto
     public List<OrderSummaryDto> Orders { get; set; } = [];
 }
 
+/// <summary>Крупная перестановка товара: куда и на сколько метров уехал SKU</summary>
+public class SkuMoveDto
+{
+    public string SkuId { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    /// <summary>Расстояние, на которое товар переехал (манхэттен слот→слот), метры</summary>
+    public double DistanceMovedMeters { get; set; }
+}
+
+/// <summary>
+/// Сводка «за счёт чего» оптимизация дала пробег (спец. product.md, 4.4): вклад
+/// каждого правила в метрах, чтобы «−20%» было объяснением, а не голой цифрой.
+/// Считается сервером — он знает ко-occurrence и саму оптимизацию
+/// </summary>
+public class OptimizationSummaryDto
+{
+    /// <summary>Сколько товаров переехали между слотами</summary>
+    public int MovedSkus { get; set; }
+
+    /// <summary>Среднее расстояние ходовых SKU от упаковки, метры: до и после</summary>
+    public double HeroDistBefore { get; set; }
+    public double HeroDistAfter { get; set; }
+
+    /// <summary>Среднее расстояние тяжёлого SKU от упаковки, метры: до и после</summary>
+    public double HeavyDistBefore { get; set; }
+    public double HeavyDistAfter { get; set; }
+
+    /// <summary>Сколько частых пар (ко-occurrence) легли в соседние слоты: до и после</summary>
+    public int CoPairsAdjacentBefore { get; set; }
+    public int CoPairsAdjacentAfter { get; set; }
+
+    /// <summary>Самые крупные перестановки (для списка «что куда переехало»)</summary>
+    public List<SkuMoveDto> TopMoves { get; set; } = [];
+}
+
 /// <summary>Результат ре-слоттинга: «До / После» на одном потоке заказов (спец. simulation, 6)</summary>
 public class SimulationOptimizeResponseDto
 {
@@ -207,6 +261,15 @@ public class SimulationOptimizeResponseDto
 
     /// <summary>Тепловая карта «После» [x][y]</summary>
     public int[][] HeatmapAfter { get; set; } = [];
+
+    /// <summary>
+    /// Заказы «После» с маршрутами обхода — на том же потоке, что и заказы «До»
+    /// (которые клиент берёт из ответа Run): сравнение маршрутов пикера До/После
+    /// </summary>
+    public List<OrderSummaryDto> OrdersAfter { get; set; } = [];
+
+    /// <summary>Сводка «за счёт чего» получен эффект — объяснение цифр для оператора</summary>
+    public OptimizationSummaryDto Summary { get; set; } = new();
 
     /// <summary>Во сколько процентов сократился средний пробег (отрицательное — вырос)</summary>
     public double DistanceImprovementPercent { get; set; }
