@@ -47,7 +47,7 @@
     "mode": "View mode",
     "mode3d": "3D",
     "mode2d": "2D",
-    "hint3d": "3D store on Three.js: drag to rotate, scroll to zoom",
+    "hint3d": "Interactive store: drag to rotate, scroll to zoom",
     "hint2d": "Top-down view: traffic heatmap and picker trails",
     "heatmap": "Heatmap",
     "trails": "Picker trails",
@@ -128,7 +128,7 @@
     "routes": "Routes CSV"
   },
   "planogram": {
-    "hint": "Dots are products on slots; hover to see the product. Amber ring — product moved after optimization",
+    "hint": "Shelves are dark, colored dots are products on slots, faint dots are empty places. Hover for the product. Amber ring — moved after optimization",
     "shelf": "shelf",
     "moved": "moved"
   },
@@ -149,7 +149,7 @@
   },
   "help": {
     "pickers": "Pickers on shift. Express darkstore: usually 4–8, hub: 8–12. More pickers — faster picking, but more congestion in narrow aisles.",
-    "orders": "Orders in the shift. More orders — higher store load and more congestion. Typical run: 40–120 orders.",
+    "orders": "Orders in the shift. Not hardcoded: generated randomly from the seed (same seed — same stream, so Before/After stay fair). The count is a scenario parameter; rush hour concentrates ~40% of the flow mid-shift. Average ticket is not modelled. More orders — higher store load and congestion.",
     "orderType": "Express — small baskets (5–12 items, 15–30 min delivery). Stockup — large orders (20–45 items, up to 27 kg). Mix — both. Auto — share by preset.",
     "rush": "Rush hour: order flow three times denser — stress test at peak. Affects congestion and travel; turn on to see degradation without optimization.",
     "seed": "Generator seed: same seed — same order stream. Needed for fair Before/After comparison (both phases on one stream). Change it or press 🎲 for a different stream.",

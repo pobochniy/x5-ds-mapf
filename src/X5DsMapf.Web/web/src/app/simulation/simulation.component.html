@@ -378,20 +378,22 @@
                    role="img" [attr.aria-label]="i18n.t('simulation.tabs.planogram')">
                 <rect x="0" y="0" [attr.width]="topo.width" [attr.height]="topo.height" fill="#0d1420" />
                 @for (shelf of topo.shelves; track shelf.id) {
+                  <!-- стеллаж: тёмный корпус с цветной по зоне обводкой — товары на нём
+                       читаются контрастно, пустой стеллаж явно отличается от полного -->
                   <rect [attr.x]="shelf.x" [attr.y]="shelf.y" [attr.width]="shelf.widthCells"
-                        [attr.height]="shelf.heightCells" [attr.fill]="zoneColor(shelf.zone)"
-                        fill-opacity="0.85" stroke="rgba(0,0,0,0.35)" stroke-width="0.06" rx="0.18" />
-                }
-                @for (shelf of topo.shelves; track shelf.id) {
+                        [attr.height]="shelf.heightCells" fill="#141d2e"
+                        [attr.stroke]="zoneColor(shelf.zone)" stroke-opacity="0.5" stroke-width="0.1" rx="0.16" />
                   @for (slot of shelf.slots; track $index) {
-                    @if (slot.skuId) {
-                      <circle [attr.cx]="slot.facing.x + 0.5" [attr.cy]="slot.facing.y + 0.5" r="0.34"
-                              [attr.fill]="zoneColor(shelf.zone)"
-                              [attr.stroke]="movedSkuIds().has(slot.skuId) ? '#f59e0b' : 'rgba(255,255,255,0.75)'"
-                              [attr.stroke-width]="movedSkuIds().has(slot.skuId) ? 0.16 : 0.06">
+                    <!-- товар — яркая точка цвета зоны внутри полки; пустой слот — тусклая -->
+                    <circle [attr.cx]="slot.facing.x + 0.5" [attr.cy]="shelf.y + shelf.heightCells / 2"
+                            [attr.r]="slot.skuId ? 0.34 : 0.17"
+                            [attr.fill]="slot.skuId ? zoneColor(shelf.zone) : 'rgba(148,163,184,0.18)'"
+                            [attr.stroke]="slot.skuId ? (movedSkuIds().has(slot.skuId) ? '#f59e0b' : 'rgba(255,255,255,0.8)') : 'none'"
+                            [attr.stroke-width]="slot.skuId ? (movedSkuIds().has(slot.skuId) ? 0.16 : 0.06) : 0">
+                      @if (slot.skuId) {
                         <title>{{ skuName(slot.skuId) }} · {{ i18n.t('simulation.planogram.shelf') }} {{ shelf.id }}</title>
-                      </circle>
-                    }
+                      }
+                    </circle>
                   }
                 }
               </svg>
