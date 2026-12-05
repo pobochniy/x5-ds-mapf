@@ -23,10 +23,13 @@ function runResponse(completedOrders = 40): SimulationRunResponseModel {
     topology: {
       width: 10,
       height: 10,
-      packing: { x: 2, y: 8 },
+      packingCells: [{ x: 2, y: 8 }],
+      blocks: [],
+      bufferCells: [],
+      doors: [],
       shelves: [
         {
-          id: 1, x: 1, y: 1, widthCells: 3, heightCells: 2, zone: 0,
+          id: 1, x: 1, y: 1, widthCells: 3, heightCells: 2, zone: 0, levels: 2,
           slots: [{ facing: { x: 1, y: 3 }, skuId: 'milk-1l' }]
         }
       ]
@@ -80,7 +83,7 @@ describe('SimulationComponent', () => {
   }) => void): Promise<void> {
     api = {
       presets: vi.fn().mockResolvedValue([
-        { id: 'express-350', name: 'Экспресс', description: 'описание', width: 38, height: 26 }
+        { id: 'express', name: 'Экспресс', description: 'описание', width: 46, height: 32 }
       ]),
       run: vi.fn().mockResolvedValue(runResponse()),
       optimize: vi.fn().mockResolvedValue(optimizeResponse()),

@@ -3,38 +3,36 @@ using X5DsMapf.Shared.Dto.Simulation;
 namespace X5DsMapf.Services.Simulation;
 
 /// <summary>
-/// Генератор топологии даркстора (спец. simulation, 2.3): стеллажи рядами по яруса,
-/// каждый ярус — своя температурная зона, проходы между колоннами — кросс-проходы
-/// для перестроения. Начальная выкладка «Плохая»: хиты каждой зоны скучены в начале
-/// ряда, тяжёлое — в дальнем от упаковки конце — заторы и пробег получает честными,
-/// их разбирает ре-слоттинг (спец. simulation, 6)
+/// Генератор топологии даркстора (спец. simulation, 2.3–2.5): реальное помещение —
+/// irregular-контур (вырезы под подсобки), несущие колонны, морозильная камера и
+/// холодильная комната со стенами и дверью, док приёмки, зона упаковки со станциями
+/// и буфером выдачи под курьеров, разноразмерные стеллажи и промо-паллеты в проходе.
+/// Планировки — по материалам из specs/simulation.md, раздел 2.4
 /// </summary>
 public static class TopologyGenerator
 {
-    public const string ExpressId = "express-350";
-    public const string HubId = "hub-3500";
-
-    /// <summary>Высота стеллажа в ячейках: у экспресса — 2, у хаба — 3</summary>
-    private const int ExpressShelfHeight = 2;
-    private const int HubShelfHeight = 3;
+    public const string ExpressId = "express";
+    public const string HubId = "hub";
 
     public static IReadOnlyList<SimulationPresetDto> Presets() =>
     [
         new()
         {
             Id = ExpressId,
-            Name = "Экспресс-даркстор у дома",
-            Description = "~360 м², узкие проходы 1.2–1.8 м, три температурные зоны, " +
-                          "высокая плотность заказов. Две тележки в проходе не разъезжаются",
-            Width = 38,
-            Height = 26
+            Name = "Экспресс-даркстор «Пятёрочка»",
+            Description = "~500 м² в городском помещении бывшей торговли: irregular-контур, " +
+                          "несущие колонны, морозильная камера с дверью, узкие проходы 1.2–1.8 м, " +
+                          "станция упаковки и буфер выдачи. Заказы экспресс — 5–12 позиций",
+            Width = 46,
+            Height = 32
         },
         new()
         {
             Id = HubId,
-            Name = "Крупный хаб",
-            Description = "~3400 м², длинные магистральные аллеи и кросс-проходы, " +
-                          "тяжёлые напитки у старта маршрута, фреш и заморозка в конце потока",
+            Name = "Крупный хаб «Впрок»",
+            Description = "~3400 м²: холодильная и морозильная комнаты, док приёмки, " +
+                          "магистраль 3 м и кросс-проходы, дальние ярусы под редкий спрос. " +
+                          "Заказы «впрок» — до 45 позиций и 27 кг, тележка с боксами",
             Width = 116,
             Height = 82
         }
@@ -51,103 +49,249 @@ public static class TopologyGenerator
         };
     }
 
-    /// <summary>Экспресс 38×26: ярусы по 2 ячейки, проходы 3 ячейки, упаковка снизу слева</summary>
+    // ── Экспресс 46×32 ≈ 500 м² ──
+
     private static TopologyDto BuildExpress()
     {
-        var rows = new (int Zone, int Y)[]
+        var b = new Builder(46, 32);
+
+        // Вырез под подсобку — Г-образный контур помещения
+        b.FillWall(37, 0, 45, 7);
+
+        // Северная зона: морозильные витрины у стены (в малом дарксторе отдельной
+        // камеры нет — заморозка это лари вдоль стены) и холодильные горки
+        b.Shelf(2, 2, 10, 2, zone: 2, levels: 2);
+        b.Shelf(14, 2, 10, 2, zone: 2, levels: 2);
+        b.Shelf(26, 2, 8, 2, zone: 1, levels: 1);
+        b.Shelf(2, 7, 10, 2, zone: 1, levels: 1);
+        b.Shelf(14, 7, 10, 2, zone: 1, levels: 1);
+        b.Shelf(26, 7, 8, 2, zone: 1, levels: 1);
+
+        // Бакалейные ряды: три линии горок 8×2, кросс-проходы x=10..11, 20..21, 30..31.
+        // Ряд C стоит вплотную к магистрали: одномерный проход между рядом и магистралью
+        // — ловушка, где два пикера не могут разойтись и качаются до конца смены
+        foreach (var y in new[] { 11, 16, 22 })
         {
-            (2, 1),   // морозилка — верхний ярус у дальней стены
-            (1, 6),   // охлаждение
-            (1, 11),
-            (0, 16),  // сухая — ближе к упаковке
-            (0, 21)
-        };
-
-        return Build(38, 26, rows, ExpressShelfHeight, columnWidth: 7, columnStep: 9,
-            packing: new CellDto { X = 3, Y = 24 });
-    }
-
-    /// <summary>Хаб 116×82: ярусы по 3 ячейки, широкие аллеи 3 ячейки, магистраль 5 ячеек</summary>
-    private static TopologyDto BuildHub()
-    {
-        var rows = new (int Zone, int Y)[]
-        {
-            (2, 1),    // морозилка — конец потока
-            (1, 8),
-            (1, 15),
-            (0, 22),
-            (0, 29),
-            (0, 36),
-            (0, 48),   // ниже магистрали (y=43..47) — тяжёлые напитки у старта
-            (0, 55),
-            (0, 62)
-        };
-
-        return Build(116, 82, rows, HubShelfHeight, columnWidth: 8, columnStep: 11,
-            packing: new CellDto { X = 5, Y = 75 });
-    }
-
-    private static TopologyDto Build(
-        int width, int height, (int Zone, int Y)[] rows, int shelfHeight,
-        int columnWidth, int columnStep, CellDto packing)
-    {
-        var shelves = new List<ShelfDto>();
-        var id = 1;
-
-        foreach (var (zone, y) in rows)
-        {
-            // старт с x=2: левый служебный край — два прохода, встречные пикеры
-            // в одноколейном краю встают намертво
-            for (var x = 2; x + columnWidth < width - 1; x += columnStep)
+            foreach (var x in new[] { 2, 12, 22, 32 })
             {
-                var shelf = new ShelfDto
-                {
-                    Id = id++,
-                    X = x,
-                    Y = y,
-                    WidthCells = columnWidth,
-                    HeightCells = shelfHeight,
-                    Zone = zone,
-                    Slots = BuildSlots(x, y, columnWidth, shelfHeight)
-                };
-                shelves.Add(shelf);
+                b.Shelf(x, y, 8, 2, zone: 0, levels: 3);
             }
         }
 
-        return new TopologyDto
-        {
-            Width = width,
-            Height = height,
-            Packing = packing,
-            Shelves = shelves
-        };
+        // Колонны: в магистрали и в северном проходе
+        b.Column(10, 20);
+        b.Column(20, 20);
+        b.Column(30, 20);
+        b.Column(12, 10);
+        b.Column(24, 10);
+
+        // Промо-паллеты в проходе под бакалеей — сужают проход, затор
+        b.Shelf(13, 25, 2, 2, zone: 0, levels: 1);
+        b.Shelf(25, 25, 2, 2, zone: 0, levels: 1);
+
+        // Зона упаковки: четыре станции у юго-запада
+        b.PackingStation(4, 29);
+        b.PackingStation(6, 29);
+        b.PackingStation(8, 29);
+        b.PackingStation(10, 29);
+
+        // Буфер выдачи под курьеров у южной двери
+        b.BufferRect(18, 28, 26, 30);
+        b.Door(21, 31);
+        b.Door(22, 31);
+
+        // Док приёмки: западная стена
+        b.Door(0, 14);
+        b.Door(0, 15);
+
+        return b.Build();
     }
 
-    /// <summary>
-    /// Слоты стеллажа — клетки прохода с южной стороны (стеллажи всех пресетов
-    /// смотрят на проход под собой): по слоту на колонну стеллажа
-    /// </summary>
-    private static List<ShelfSlotDto> BuildSlots(int x, int y, int columnWidth, int shelfHeight)
+    // ── Хаб 116×82 ≈ 3400 м² ──
+
+    private static TopologyDto BuildHub()
     {
-        var slots = new List<ShelfSlotDto>(columnWidth);
-        for (var i = 0; i < columnWidth; i++)
+        var b = new Builder(116, 82);
+
+        // Вырезы под подсобки и инженерные помещения
+        b.FillWall(0, 0, 6, 5);
+        b.FillWall(104, 72, 115, 81);
+
+        // Морозильная камера (северо-восток): стена, дверь, три ряда морозильных стеллажей
+        b.WallRing(86, 1, 110, 18, doors: [(96, 18), (97, 18), (98, 18), (99, 18)]);
+        b.Shelf(88, 3, 10, 2, zone: 2, levels: 2);
+        b.Shelf(88, 8, 10, 2, zone: 2, levels: 2);
+        b.Shelf(88, 13, 10, 2, zone: 2, levels: 2);
+
+        // Холодильная комната (север): стена, дверь, три ряда холодильных горок
+        b.WallRing(62, 1, 84, 18, doors: [(71, 18), (72, 18), (73, 18), (74, 18)]);
+        b.Shelf(64, 3, 10, 2, zone: 1, levels: 1);
+        b.Shelf(64, 8, 10, 2, zone: 1, levels: 1);
+        b.Shelf(64, 13, 10, 2, zone: 1, levels: 1);
+
+        // Бакалейные ряды: шесть линий горок 10×2, шаг колонн 14
+        foreach (var y in new[] { 20, 26, 32, 46, 52, 58 })
         {
-            slots.Add(new ShelfSlotDto
+            foreach (var x in new[] { 2, 16, 30, 44, 58, 72, 86, 100 })
             {
-                Facing = new CellDto { X = x + i, Y = y + shelfHeight }
-            });
+                b.Shelf(x, y, 10, 2, zone: 0, levels: 3);
+            }
         }
 
-        return slots;
+        // Колонны: в магистрали и южном проходе
+        foreach (var x in new[] { 22, 46, 70, 94 })
+        {
+            b.Column(x, 40);
+        }
+
+        foreach (var x in new[] { 26, 50, 74 })
+        {
+            b.Column(x, 62);
+        }
+
+        // Промо-паллеты в магистрали
+        b.Shelf(50, 39, 2, 2, zone: 0, levels: 1);
+        b.Shelf(80, 39, 2, 2, zone: 0, levels: 1);
+
+        // Зона упаковки: шесть станций у юго-запада
+        foreach (var x in new[] { 16, 20, 24, 28, 32, 36 })
+        {
+            b.PackingStation(x, 70);
+        }
+
+        // Буфер выдачи под курьеров у южной двери
+        b.BufferRect(56, 66, 76, 72);
+        b.Door(64, 81);
+        b.Door(65, 81);
+        b.Door(66, 81);
+
+        // Док приёмки: северная стена; полоса под доками свободна
+        b.Door(30, 0);
+        b.Door(31, 0);
+        b.Door(32, 0);
+
+        return b.Build();
+    }
+
+    /// <summary>Сборщик стеллажей и стен — один на пресет, чтобы координаты читались списком</summary>
+    private sealed class Builder(int width, int height)
+    {
+        public TopologyDto Topology { get; } = new() { Width = width, Height = height };
+
+        private readonly HashSet<(int X, int Y)> _walls = [];
+        private int _shelfId = 1;
+
+        public Builder Column(int x, int y) => Wall(x, y);
+
+        public Builder Wall(int x, int y)
+        {
+            if (x >= 0 && y >= 0 && x < width && y < height) _walls.Add((x, y));
+            return this;
+        }
+
+        /// <summary>Заполненный стеной прямоугольник — вырез помещения или подсобка</summary>
+        public Builder FillWall(int x1, int y1, int x2, int y2)
+        {
+            for (var y = y1; y <= y2; y++)
+            {
+                for (var x = x1; x <= x2; x++)
+                {
+                    Wall(x, y);
+                }
+            }
+
+            return this;
+        }
+
+        /// <summary>Периметр комнаты; двери — щели в стене (проходимые клетки)</summary>
+        public Builder WallRing(int x1, int y1, int x2, int y2, (int X, int Y)[]? doors = null)
+        {
+            var doorSet = new HashSet<(int, int)>(doors ?? []);
+            for (var x = x1; x <= x2; x++)
+            {
+                if (!doorSet.Contains((x, y1))) Wall(x, y1);
+                if (!doorSet.Contains((x, y2))) Wall(x, y2);
+            }
+
+            for (var y = y1; y <= y2; y++)
+            {
+                if (!doorSet.Contains((x1, y))) Wall(x1, y);
+                if (!doorSet.Contains((x2, y))) Wall(x2, y);
+            }
+
+            return this;
+        }
+
+        /// <summary>Стеллаж со слотами на южной стороне — слоты смотрят в проход под стеллажом</summary>
+        public Builder Shelf(int x, int y, int widthCells, int heightCells, int zone, int levels)
+        {
+            var shelf = new ShelfDto
+            {
+                Id = _shelfId++,
+                X = x,
+                Y = y,
+                WidthCells = widthCells,
+                HeightCells = heightCells,
+                Zone = zone,
+                Levels = levels,
+                Slots = []
+            };
+
+            for (var i = 0; i < widthCells; i++)
+            {
+                shelf.Slots.Add(new ShelfSlotDto
+                {
+                    Facing = new CellDto { X = x + i, Y = y + heightCells }
+                });
+            }
+
+            Topology.Shelves.Add(shelf);
+            return this;
+        }
+
+        public Builder PackingStation(int x, int y)
+        {
+            Topology.PackingCells.Add(new CellDto { X = x, Y = y });
+            return this;
+        }
+
+        public Builder BufferRect(int x1, int y1, int x2, int y2)
+        {
+            for (var y = y1; y <= y2; y++)
+            {
+                for (var x = x1; x <= x2; x++)
+                {
+                    Topology.BufferCells.Add(new CellDto { X = x, Y = y });
+                }
+            }
+
+            return this;
+        }
+
+        public Builder Door(int x, int y)
+        {
+            Topology.Doors.Add(new CellDto { X = x, Y = y });
+            return this;
+        }
+
+        public TopologyDto Build()
+        {
+            Topology.Blocks.AddRange(_walls.Select(w => new CellDto { X = w.X, Y = w.Y }));
+            return Topology;
+        }
     }
 
     /// <summary>
     /// Начальная («плохая») выкладка: SKU своей зоны раскладываются по ярусам зоны,
     /// хиты — в начало первого яруса (затор у популярных полок), тяжёлые упаковки —
-    /// в дальний конец последнего яруса зоны (пробег). Ре-слоттинг это разбирает
+    /// на полки, дальние от упаковки (пробег). Ре-слоттинг это разбирает
     /// </summary>
-    public static void AssignInitialStock(TopologyDto topology)
+    public static TopologyDto AssignInitialStock(TopologyDto topology)
     {
+        var packing = topology.PackingCells.Count > 0
+            ? topology.PackingCells[0]
+            : new CellDto { X = 0, Y = 0 };
+
         var byZone = SkuCatalog.All.GroupBy(x => x.Zone).ToDictionary(g => g.Key, g => g.ToList());
 
         foreach (var (zone, zoneSkus) in byZone)
@@ -167,16 +311,18 @@ public static class TopologyGenerator
                 .ThenBy(x => x.Id, StringComparer.Ordinal)
                 .ToList();
 
-            // тяжёлое — в дальний от упаковки конец последнего яруса зоны
-            var heavyShelf = zoneShelves[^1];
-            var heavySlots = heavyShelf.Slots
-                .OrderByDescending(x => x.Facing.X)
+            // тяжёлое — на дальние от упаковки полки, в полке с дальнего конца;
+            // не влезло — переливается на соседнюю дальнюю полку (SKU не теряем)
+            var farSlots = zoneShelves
+                .OrderByDescending(s => Math.Abs(s.X - packing.X) + Math.Abs(s.Y - packing.Y))
+                .SelectMany(s => s.Slots.OrderByDescending(slot => slot.Facing.X))
                 .ToList();
+
             var heavyTaken = new HashSet<ShelfSlotDto>();
-            for (var i = 0; i < heavy.Count && i < heavySlots.Count; i++)
+            for (var i = 0; i < heavy.Count && i < farSlots.Count; i++)
             {
-                heavySlots[i].SkuId = heavy[i].Id;
-                heavyTaken.Add(heavySlots[i]);
+                farSlots[i].SkuId = heavy[i].Id;
+                heavyTaken.Add(farSlots[i]);
             }
 
             // лёгкие — в оставшиеся слоты по порядку ярусов: хиты первыми встают
@@ -194,5 +340,7 @@ public static class TopologyGenerator
                 if (lightIndex >= light.Count) break;
             }
         }
+
+        return topology;
     }
 }

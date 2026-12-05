@@ -31,11 +31,21 @@ public sealed class OrderGenerator
     /// <summary>Заказ тяжелее полутора тележек не бывает: остаток доедет второй поездкой</summary>
     private const double CartOverflowFactor = 1.6;
 
+    /// <summary>Заказ «впрок» — 20–45 позиций (Впрок/Перекрёсток: средний 27 кг, 40+ позиций)</summary>
+    private const int StockupMinItems = 20;
+    private const int StockupMaxItems = 45;
+
     private static readonly Lazy<double[]> _popularityPrefix = new(BuildPopularityPrefix);
     private static readonly Lazy<IReadOnlyDictionary<string, List<(string SkuId, double Weight)>>> _neighbors =
         new(BuildNeighbors);
 
-    public static List<SimulationOrder> Generate(int count, int seed, double rushHourFactor)
+    /// <summary>
+    /// Поток заказов (спец. simulation, 3.2). <paramref name="stockupShare"/> — доля
+    /// крупных заказов «впрок» в потоке: остальное — экспресс-корзины на пару десятков
+    /// позиций. Семя делает поток детерминированным: «До» и «После» сравниваются на нём
+    /// </summary>
+    public static List<SimulationOrder> Generate(int count, int seed, double rushHourFactor,
+        double stockupShare = 0)
     {
         if (count <= 0) return [];
 
@@ -48,10 +58,11 @@ public sealed class OrderGenerator
 
         for (var i = 0; i < count; i++)
         {
+            var stockup = rng.NextDouble() < stockupShare;
             orders.Add(new SimulationOrder
             {
                 Number = i + 1,
-                SkuIds = SampleOrder(rng),
+                SkuIds = SampleOrder(rng, stockup),
                 ArriveAtTick = tick
             });
 
@@ -63,14 +74,19 @@ public sealed class OrderGenerator
         return orders;
     }
 
-    /// <summary>Заказ: первый SKU по популярности, остальные ко-occurrence и популярностью</summary>
-    private static List<string> SampleOrder(Random rng)
+    /// <summary>
+    /// Заказ: первый SKU по популярности, остальные ко-occurrence и популярностью.
+    /// Экспресс — 3–11 позиций, «впрок» — 20–45 (спец. simulation, 3.2)
+    /// </summary>
+    private static List<string> SampleOrder(Random rng, bool stockup)
     {
         var chosen = new HashSet<string>();
         var first = SampleByPopularity(rng);
         chosen.Add(first);
 
-        var target = MinItems + rng.Next(MaxItems - MinItems + 1);
+        var target = stockup
+            ? StockupMinItems + rng.Next(StockupMaxItems - StockupMinItems + 1)
+            : MinItems + rng.Next(MaxItems - MinItems + 1);
         var guard = 0;
         while (chosen.Count < target && guard++ < 80)
         {

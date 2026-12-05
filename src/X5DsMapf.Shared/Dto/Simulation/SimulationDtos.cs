@@ -56,16 +56,44 @@ public class ShelfDto
     public int HeightCells { get; set; }
     /// <summary>Температурная зона: 0 — сухая, 1 — охлаждение, 2 — морозилка</summary>
     public int Zone { get; set; }
+
+    /// <summary>
+    /// Ярусов стеллажа — для объёмной отрисовки: лёгкие холодильные горки ниже,
+    /// бакалейные торцы выше (источники — specs/simulation.md, 2.4)
+    /// </summary>
+    public int Levels { get; set; } = 2;
+
     public List<ShelfSlotDto> Slots { get; set; } = [];
 }
 
-/// <summary>Топология даркстора: сетка, стеллажи и точка упаковки (спец. simulation, 2)</summary>
+/// <summary>
+/// Топология даркстора (спец. simulation, 2): реальное помещение, а не квадрат —
+/// стены и колонны непроходимы, морозильная камера — комната со стеной и дверью,
+/// упаковка — станция, буфер — зона выдачи под курьеров
+/// </summary>
 public class TopologyDto
 {
     public int Width { get; set; }
     public int Height { get; set; }
-    /// <summary>Зона упаковки/консолидации: отсюда старт и сюда возврат пикеров</summary>
-    public CellDto Packing { get; set; } = new();
+
+    /// <summary>
+    /// Зоны упаковки/консолидации: отсюда старт пикеров и сюда возврат.
+    /// Станций несколько — пикер закреплён за своей (round-robin по id)
+    /// </summary>
+    public List<CellDto> PackingCells { get; set; } = [];
+
+    /// <summary>
+    /// Непроходимые клетки внутри ограничивающего прямоугольника: стены irregular-помещения,
+    /// несущие колонны, стены морозильной камеры. Двери — щели в стенах (проходимые клетки)
+    /// </summary>
+    public List<CellDto> Blocks { get; set; } = [];
+
+    /// <summary>Зона выдачи под курьеров — проходимая, рядом с дверью; визуальный ориентир</summary>
+    public List<CellDto> BufferCells { get; set; } = [];
+
+    /// <summary>Двери помещения (щели в стенах) — визуальные маркеры, проходимые клетки</summary>
+    public List<CellDto> Doors { get; set; } = [];
+
     public List<ShelfDto> Shelves { get; set; } = [];
 }
 
@@ -87,6 +115,12 @@ public class SimulationRunRequestDto
 
     /// <summary>Всплеск заказов («час пик»): во сколько раз плотность потока выше базовой</summary>
     public double RushHourFactor { get; set; } = 1.0;
+
+    /// <summary>
+    /// Доля крупных заказов «впрок» в потоке, 0..1. <c>-1</c> — берётся по пресету
+    /// (экспресс — мелкие корзины, хаб — преимущественно «впрок»)
+    /// </summary>
+    public double StockupShare { get; set; } = -1;
 }
 
 /// <summary>Пикер на одном тике смены (спец. simulation, 7)</summary>

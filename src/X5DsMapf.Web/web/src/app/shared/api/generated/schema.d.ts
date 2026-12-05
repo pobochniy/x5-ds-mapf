@@ -4781,6 +4781,8 @@ export interface components {
             heightCells: number;
             /** Format: int32 */
             zone: number;
+            /** Format: int32 */
+            levels: number;
             slots: components["schemas"]["ShelfSlotDto"][];
         };
         ShelfSlotDto: {
@@ -4833,6 +4835,8 @@ export interface components {
             seed: number;
             /** Format: double */
             rushHourFactor: number;
+            /** Format: double */
+            stockupShare: number;
         };
         SimulationRunResponseDto: {
             metrics: components["schemas"]["SimulationMetricsDto"];
@@ -4871,7 +4875,10 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
-            packing: components["schemas"]["CellDto"];
+            packingCells: components["schemas"]["CellDto"][];
+            blocks: components["schemas"]["CellDto"][];
+            bufferCells: components["schemas"]["CellDto"][];
+            doors: components["schemas"]["CellDto"][];
             shelves: components["schemas"]["ShelfDto"][];
         };
         UnlinkDto: {

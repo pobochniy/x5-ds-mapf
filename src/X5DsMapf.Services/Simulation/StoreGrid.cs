@@ -33,6 +33,14 @@ public sealed class StoreGrid
         var walkable = new bool[topology.Width * topology.Height];
         Array.Fill(walkable, true);
 
+        foreach (var block in topology.Blocks)
+        {
+            if (block.X >= 0 && block.Y >= 0 && block.X < topology.Width && block.Y < topology.Height)
+            {
+                walkable[block.Y * topology.Width + block.X] = false;
+            }
+        }
+
         foreach (var shelf in topology.Shelves)
         {
             for (var y = shelf.Y; y < shelf.Y + shelf.HeightCells; y++)

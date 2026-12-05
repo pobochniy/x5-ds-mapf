@@ -35,8 +35,15 @@ public sealed class PickerSimulation
     /// <summary>Столько тиков подряд в заторе — и пикер перестраивается в объём</summary>
     private const int StuckTicks = 6;
 
-    /// <summary>Потолок смены: 4 часа симуляционного времени</summary>
-    private const long MaxTicks = 28_800;
+    /// <summary>
+    /// Столько тиков подряд в заторе — и пикер экстренно расходуется в сторону:
+    /// перестроения маршрута недостаточно, когда плотная толпа в тупиковом ряде слотов
+    /// блокирует всех намертво (все маршруты упираются в одних и тех же стоящих)
+    /// </summary>
+    private const int BackUpTicks = 40;
+
+    /// <summary>Потолок смены: 6 часов симуляционного времени</summary>
+    private const long MaxTicks = 43_200;
 
     private readonly TopologyDto _topology;
     private readonly IReadOnlyList<SimulationOrder> _orders;
@@ -50,6 +57,12 @@ public sealed class PickerSimulation
     private readonly List<SimulationTickDto> _trace = [];
     private readonly List<OrderSummaryDto> _orderSummaries = [];
     private int _nextOrderIndex;
+
+    /// <summary>Клетки матрицы расстояний: проходы слотов и станции упаковки</summary>
+    private readonly List<CellDto> _distCells = [];
+
+    /// <summary>Точные кратчайшие пути между проходами (BFS = путь A*)</summary>
+    private int[,] _distances = new int[0, 0];
 
     public PickerSimulation(TopologyDto topology, IReadOnlyList<SimulationOrder> orders, int pickerCount)
     {
@@ -68,6 +81,30 @@ public sealed class PickerSimulation
         }
 
         _homes = BuildHomes();
+        BuildDistanceMatrix();
+    }
+
+    /// <summary>
+    /// Матрица расстояний: обход визитов жадный по ней, и она же — длина пути,
+    /// который пройдёт A* (BFS на невзвешенной решётке = кратчайший путь).
+    /// Манхэттен в зале с комнатами и колоннами занижал бы пробег на десятки процентов
+    /// </summary>
+    private void BuildDistanceMatrix()
+    {
+        foreach (var shelf in _topology.Shelves)
+        {
+            foreach (var slot in shelf.Slots)
+            {
+                if (GridDistances.IndexOf(_distCells, slot.Facing) < 0) _distCells.Add(slot.Facing);
+            }
+        }
+
+        foreach (var packing in _topology.PackingCells)
+        {
+            if (GridDistances.IndexOf(_distCells, packing) < 0) _distCells.Add(packing);
+        }
+
+        _distances = GridDistances.Between(_grid, _distCells);
     }
 
     /// <summary>Прогнать смену до завершения всех заказов или потолка тиков</summary>
@@ -192,9 +229,19 @@ public sealed class PickerSimulation
         {
             picker.WaitStreak++;
             picker.CongestionTicks++;
-            // порог перестроения свой у каждого пикера: встречные не дёргаются
-            // одновременно и не блокируют друг друга по кругу
-            if (picker.WaitStreak > StuckTicks + picker.Id % 4) Reroute(picker);
+
+            // Жёстко застрял: расходитесь из толпы и перестраивайтесь оттуда —
+            // без этого плотная толпа в тупиковом ряде слотов душит смену намертво
+            if (picker.WaitStreak > BackUpTicks)
+            {
+                if (BackUp(picker)) Reroute(picker);
+                return;
+            }
+
+            // перестроение каждые 8 тиков затора: счётчик сбрасывает только ход,
+            // иначе пикер без выхода вентилировал бы его обнулением и не дошёл
+            // до расхождения
+            if (picker.WaitStreak > StuckTicks && picker.WaitStreak % 8 == 0) Reroute(picker);
             return;
         }
 
@@ -377,36 +424,47 @@ public sealed class PickerSimulation
         return trips;
     }
 
-    /// <summary>Жадный ближайший сосед внутри каждой зоны; зоны — в порядке цепочки</summary>
-    private static List<Visit> OrderWithinTrip(List<Visit> visits, CellDto chainStart)
+    /// <summary>
+    /// Жадный ближайший сосед внутри каждой зоны; зоны — в порядке цепочки.
+    /// Расстояния — точные (матрица BFS), а не манхэттен: в зале с комнатами,
+    /// колоннами и дверями манхэттен занижает пробег там, где путь идёт в обход
+    /// </summary>
+    private List<Visit> OrderWithinTrip(List<Visit> visits, CellDto chainStart)
     {
         var ordered = new List<Visit>(visits.Count);
-        var x = chainStart.X;
-        var y = chainStart.Y;
+        var currentIdx = GridDistances.IndexOf(_distCells, chainStart);
 
         foreach (var zoneGroup in visits.GroupBy(v => v.Zone).OrderBy(g => g.Key))
         {
-            var remaining = zoneGroup.ToList();
+            var remaining = zoneGroup
+                .Select(v => (Visit: v, Idx: GridDistances.IndexOf(_distCells, v.Facing)))
+                .ToList();
+
             while (remaining.Count > 0)
             {
                 var best = 0;
+                var bestDist = int.MaxValue;
                 for (var i = 1; i < remaining.Count; i++)
                 {
-                    if (Distance(remaining[i].Facing, x, y) < Distance(remaining[best].Facing, x, y)) best = i;
+                    var d = currentIdx >= 0 && remaining[i].Idx >= 0
+                        ? _distances[currentIdx, remaining[i].Idx]
+                        : GridDistances.Unreachable;
+                    if (d < bestDist)
+                    {
+                        bestDist = d;
+                        best = i;
+                    }
                 }
 
-                var visit = remaining[best];
+                var (visit, idx) = remaining[best];
                 remaining.RemoveAt(best);
                 ordered.Add(visit);
-                x = visit.Facing.X;
-                y = visit.Facing.Y;
+                currentIdx = idx;
             }
         }
 
         return ordered;
     }
-
-    private static int Distance(CellDto a, int x, int y) => Math.Abs(a.X - x) + Math.Abs(a.Y - y);
 
     /// <summary>
     /// Перестроение застрявшего: A* с штрафом за клетки других пикеров — маршрут
@@ -414,7 +472,6 @@ public sealed class PickerSimulation
     /// </summary>
     private void Reroute(PickerState picker)
     {
-        picker.WaitStreak = 0;
         picker.RerouteCount++;
 
         var blocked = new HashSet<int>();
@@ -442,6 +499,59 @@ public sealed class PickerSimulation
         picker.RouteIndex = 0;
     }
 
+    /// <summary>
+    /// Экстренное расхождение: пикер, простоявший в заторе дольше <see cref="BackUpTicks"/>,
+    /// шагает в соседнюю свободную клетку — желательно вне маршрута и дальше от цели,
+    /// то есть прочь от толпы. Маршрут потом перестраивается оттуда (Reroute).
+    /// Возвращает false, если свободных соседей нет — пикер подождёт ещё тик
+    /// </summary>
+    private bool BackUp(PickerState picker)
+    {
+        var goal = picker.SegmentVisit is { } visit ? visit.Facing : picker.Home;
+        var onRoute = new HashSet<int>();
+        for (var i = picker.RouteIndex; i < picker.Route.Count; i++)
+        {
+            onRoute.Add(_grid.Index(picker.Route[i].X, picker.Route[i].Y));
+        }
+
+        (int Dx, int Dy)[] offsets = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        var candidates = offsets
+            .Select(o =>
+            {
+                var x = picker.X + o.Dx;
+                var y = picker.Y + o.Dy;
+                return (
+                    X: x,
+                    Y: y,
+                    OnRoute: onRoute.Contains(_grid.Index(x, y)),
+                    Dist: Math.Abs(x - goal.X) + Math.Abs(y - goal.Y));
+            })
+            .OrderBy(c => c.OnRoute)
+            .ThenByDescending(c => c.Dist)
+            .ToList();
+
+        foreach (var candidate in candidates)
+        {
+            if (!_grid.Walkable(candidate.X, candidate.Y)) continue;
+
+            var index = _grid.Index(candidate.X, candidate.Y);
+            if (OccupiedByOther(picker, candidate.X, candidate.Y)) continue;
+
+            picker.X = candidate.X;
+            picker.Y = candidate.Y;
+            picker.WaitStreak = 0;
+            picker.DistanceCells++;
+            _heatmap[candidate.X, candidate.Y]++;
+
+            picker.RecentCells.Enqueue(index);
+            while (picker.RecentCells.Count > 4) picker.RecentCells.Dequeue();
+
+            return true;
+        }
+
+        return false;
+    }
+
     // ── Вспомогательное ──
 
     private bool OccupiedByOther(PickerState picker, int x, int y) =>
@@ -452,69 +562,75 @@ public sealed class PickerSimulation
         moves.Any(m => m.FromX == x && m.FromY == y && m.ToX == picker.X && m.ToY == picker.Y);
 
     /// <summary>
-    /// Домашние клетки упаковки: свои у каждого пикера и максимально разнесённые —
-    /// idle-пикер, стоящий впритык к соседям, запечатывает их выходы из зоны упаковки
-    /// (пикер не может ступить никуда: все соседние клетки — чужие дома). Клетки
-    /// слотов и стеллажей исключены, разлёт — жадным «самой далёкой точкой»
+    /// <summary>
+    /// Домашние клетки упаковки: пикер закреплён за своей станцией (round-robin по id) —
+    /// станции разнесены, и idle-пикер больше не запечатывает выходы соседей (старый
+    /// «ring»-разлёт вокруг одной точки это чинил, станции чинят лучше). Если станций
+    /// меньше, чем пикеров, излишек встаёт в соседнюю проходимую клетку той же станции
     /// </summary>
     private CellDto[] BuildHomes()
     {
-        var slotCells = new HashSet<int>();
-        foreach (var shelf in _topology.Shelves)
+        var stations = _topology.PackingCells;
+        if (stations.Count == 0) return FallbackHomes();
+
+        var homes = new CellDto[_pickerCount];
+        var taken = new HashSet<int>();
+
+        for (var i = 0; i < _pickerCount; i++)
         {
-            foreach (var slot in shelf.Slots)
+            var station = stations[i % stations.Count];
+            var home = station;
+
+            if (taken.Contains(_grid.Index(station.X, station.Y)))
             {
-                slotCells.Add(_grid.Index(slot.Facing.X, slot.Facing.Y));
+                home = FreeNeighbour(station, taken) ?? station;
             }
+
+            taken.Add(_grid.Index(home.X, home.Y));
+            homes[i] = home;
         }
 
-        var candidates = new List<CellDto>();
-        for (var r = 0; r <= 6; r++)
+        return homes;
+    }
+
+    /// <summary>Топология из конструктора без станций: дом у нижней проходимой стены</summary>
+    private CellDto[] FallbackHomes()
+    {
+        for (var y = _topology.Height - 1; y >= 0; y--)
         {
-            for (var dx = -r; dx <= r; dx++)
+            for (var x = 0; x < _topology.Width; x++)
             {
-                for (var dy = -r; dy <= r; dy++)
+                if (_grid.Walkable(x, y))
                 {
-                    if (Math.Abs(dx) + Math.Abs(dy) != r) continue;
-                    var x = _topology.Packing.X + dx;
-                    var y = _topology.Packing.Y + dy;
-                    if (y < _topology.Packing.Y - 1) continue; // только зона упаковки и ряд над ней
-                    if (!_grid.Walkable(x, y)) continue;
-                    if (slotCells.Contains(_grid.Index(x, y))) continue;
-                    candidates.Add(new CellDto { X = x, Y = y });
+                    return Enumerable.Range(0, _pickerCount)
+                        .Select(i => new CellDto { X = x + i, Y = y })
+                        .Where(c => _grid.Walkable(c.X, c.Y))
+                        .DefaultIfEmpty(new CellDto { X = x, Y = y })
+                        .ToArray();
                 }
             }
         }
 
-        if (candidates.Count == 0)
-        {
-            return Enumerable.Range(0, _pickerCount)
-                .Select(_ => new CellDto { X = _topology.Packing.X, Y = _topology.Packing.Y })
-                .ToArray();
-        }
-
-        var picked = new List<CellDto> { candidates.OrderByDescending(c => RingDistance(c)).First() };
-        while (picked.Count < _pickerCount && picked.Count < candidates.Count)
-        {
-            var best = candidates
-                .Where(c => !picked.Contains(c))
-                .OrderByDescending(c => picked.Min(p => RingDistance2(c, p)))
-                .First();
-            picked.Add(best);
-        }
-
-        while (picked.Count < _pickerCount)
-        {
-            picked.Add(candidates[picked.Count % candidates.Count]);
-        }
-
-        return [.. picked];
+        return Enumerable.Range(0, _pickerCount)
+            .Select(_ => new CellDto { X = 0, Y = 0 })
+            .ToArray();
     }
 
-    private int RingDistance(CellDto cell) =>
-        Math.Abs(cell.X - _topology.Packing.X) + Math.Abs(cell.Y - _topology.Packing.Y);
+    private CellDto? FreeNeighbour(CellDto station, HashSet<int> taken)
+    {
+        (int Dx, int Dy)[] offsets = [(1, 0), (-1, 0), (0, 1), (0, -1)];
+        foreach (var (dx, dy) in offsets)
+        {
+            var x = station.X + dx;
+            var y = station.Y + dy;
+            if (_grid.Walkable(x, y) && !taken.Contains(_grid.Index(x, y)))
+            {
+                return new CellDto { X = x, Y = y };
+            }
+        }
 
-    private static int RingDistance2(CellDto a, CellDto b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+        return null;
+    }
 
     private void RecordFrame(long tick)
     {

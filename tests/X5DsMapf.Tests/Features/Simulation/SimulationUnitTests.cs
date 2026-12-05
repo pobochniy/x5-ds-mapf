@@ -186,6 +186,27 @@ public class ReSlottingOptimizerUnitTests
         }
     }
 
+    /// <summary>
+    /// Калибровочный страж витринного сценария (спец. simulation, 6): экспресс 4/40 —
+    /// прогон, который видит жюри. Улучшение ниже 12% или неполные заказы — регрессия
+    /// модели, геометрии или оптимизатора; тест её ловит раньше демо
+    /// </summary>
+    [Fact]
+    public void DemoScenarioKeepsCalibratedImprovement()
+    {
+        var orders = OrderGenerator.Generate(40, seed: 42, rushHourFactor: 1.0, stockupShare: 0.1);
+        var before = new PickerSimulation(Express(), orders, pickerCount: 4).Run();
+
+        var optimized = Express();
+        ReSlottingOptimizer.Optimize(optimized, orders, pickerCount: 4);
+        var after = new PickerSimulation(optimized, orders, pickerCount: 4).Run();
+
+        var improvement = (before.Metrics.AverageDistanceMeters - after.Metrics.AverageDistanceMeters)
+                          / before.Metrics.AverageDistanceMeters * 100;
+        Assert.True(improvement >= 12, $"Витринный сценарий просел: {improvement:F1}% (ожидали ≥12%)");
+        Assert.Equal(40, after.Metrics.CompletedOrders);
+    }
+
     private static TopologyDto Express()
     {
         var topology = TopologyGenerator.Build(TopologyGenerator.ExpressId);
@@ -274,7 +295,7 @@ public class SimulationServiceUnitTests
         {
             Width = 20,
             Height = 20,
-            Packing = new CellDto { X = 1, Y = 1 },
+            PackingCells = [new CellDto { X = 1, Y = 1 }],
             Shelves =
             [
                 new ShelfDto

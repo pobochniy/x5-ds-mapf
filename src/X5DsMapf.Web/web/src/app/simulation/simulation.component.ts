@@ -65,11 +65,14 @@ export class SimulationComponent implements OnInit, OnDestroy {
   // ── Настройки смены ──
 
   readonly presets = signal<SimulationPresetModel[]>([]);
-  readonly presetId = signal('express-350');
+  readonly presetId = signal('express');
   readonly pickers = signal(4);
   readonly orders = signal(40);
   readonly seed = signal(42);
   readonly rushHour = signal(false);
+
+  /** Доля заказов «впрок»: -1 — по пресету (спец. simulation, 3.2) */
+  readonly stockupShare = signal(-1);
 
   /** Кадров треда в секунду проигрывателя */
   readonly speed = signal(12);
@@ -166,7 +169,8 @@ export class SimulationComponent implements OnInit, OnDestroy {
       pickerCount: this.pickers(),
       orders: this.orders(),
       seed: this.seed(),
-      rushHourFactor: this.rushHour() ? 3 : 1
+      rushHourFactor: this.rushHour() ? 3 : 1,
+      stockupShare: this.stockupShare()
     };
   }
 
@@ -327,8 +331,8 @@ export class SimulationComponent implements OnInit, OnDestroy {
     if (topology == null) return;
 
     if (this.editTool() === 'packing') {
-      if (this.isWalkable(topology, x, y)) {
-        topology.packing = { x, y };
+      if (this.isWalkable(topology, x, y) && topology.packingCells.length > 0) {
+        topology.packingCells[0] = { x, y };
         this.topologyDirty.set(true);
         this.draw();
       }
@@ -336,7 +340,8 @@ export class SimulationComponent implements OnInit, OnDestroy {
       return;
     }
 
-    if (x === topology.packing.x && y === topology.packing.y) return;
+    const firstPacking = topology.packingCells[0];
+    if (firstPacking != null && x === firstPacking.x && y === firstPacking.y) return;
 
     const shelfIndex = topology.shelves.findIndex(
       s => x >= s.x && x < s.x + s.widthCells && y >= s.y && y < s.y + s.heightCells
@@ -352,6 +357,7 @@ export class SimulationComponent implements OnInit, OnDestroy {
         widthCells: 2,
         heightCells: 2,
         zone: 0,
+        levels: 2,
         slots: []
       });
     } else {
@@ -375,6 +381,7 @@ export class SimulationComponent implements OnInit, OnDestroy {
 
   private isWalkable(topology: TopologyModel, x: number, y: number): boolean {
     if (x < 0 || y < 0 || x >= topology.width || y >= topology.height) return false;
+    if (topology.blocks.some(b => b.x === x && b.y === y)) return false;
     return !topology.shelves.some(
       s => x >= s.x && x < s.x + s.widthCells && y >= s.y && y < s.y + s.heightCells
     );
@@ -418,8 +425,11 @@ export class SimulationComponent implements OnInit, OnDestroy {
 
     this.drawGrid(ctx, scene, cell, width, height);
     if (this.showHeatmap()) this.drawHeatmap(ctx, scene, cell);
+    this.drawBlocks(ctx, scene, cell);
+    this.drawBuffer(ctx, scene, cell);
     this.drawShelves(ctx, scene, cell);
     this.drawPacking(ctx, scene, cell);
+    this.drawDoors(ctx, scene, cell);
     if (this.showTrails()) this.drawTrails(ctx, scene, cell);
     this.drawPickers(ctx, scene, cell);
   }
@@ -470,15 +480,41 @@ export class SimulationComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** Стены, колонны и вырезы — непроходимые клетки помещения */
+  private drawBlocks(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    ctx.fillStyle = '#1f2937';
+    for (const block of scene.topology.blocks) {
+      ctx.fillRect(block.x * cell, block.y * cell, cell, cell);
+    }
+  }
+
+  /** Буфер выдачи под курьеров — голубая зона у двери */
+  private drawBuffer(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    if (scene.topology.bufferCells.length === 0) return;
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+    for (const b of scene.topology.bufferCells) {
+      ctx.fillRect(b.x * cell, b.y * cell, cell, cell);
+    }
+  }
+
+  /** Двери помещения — жёлтые метки на контуре */
+  private drawDoors(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    ctx.fillStyle = '#f59e0b';
+    for (const door of scene.topology.doors) {
+      ctx.fillRect(door.x * cell + cell * 0.25, door.y * cell + cell * 0.25, cell * 0.5, cell * 0.5);
+    }
+  }
+
   private drawPacking(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
-    const { x, y } = scene.topology.packing;
-    ctx.fillStyle = '#374151';
-    ctx.fillRect(x * cell - cell * 0.2, y * cell - cell * 0.2, cell * 1.4, cell * 1.4);
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `${Math.max(10, cell * 0.9)}px sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('📦', (x + 0.5) * cell, (y + 0.5) * cell);
+    for (const station of scene.topology.packingCells) {
+      ctx.fillStyle = '#374151';
+      ctx.fillRect(station.x * cell - cell * 0.2, station.y * cell - cell * 0.2, cell * 1.4, cell * 1.4);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `${Math.max(10, cell * 0.9)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('📦', (station.x + 0.5) * cell, (station.y + 0.5) * cell);
+    }
   }
 
   private drawTrails(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
