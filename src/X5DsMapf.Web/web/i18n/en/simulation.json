@@ -1,0 +1,73 @@
+{
+  "title": "Darkstore digital twin",
+  "subtitle": "Express-order picking simulation: pickers, congestion in narrow aisles, temperature zones — and one-click layout optimization",
+  "control": {
+    "preset": "Preset",
+    "pickers": "Pickers",
+    "orders": "Orders",
+    "seed": "Seed",
+    "speed": "Speed",
+    "rush": "Rush hour"
+  },
+  "action": {
+    "run": "Run shift",
+    "rushRun": "Rush hour ×3",
+    "play": "Play",
+    "pause": "Pause",
+    "optimize": "Optimize layout"
+  },
+  "view": {
+    "heatmap": "Heatmap",
+    "trails": "Trails",
+    "edit": "Editor"
+  },
+  "edit": {
+    "tool": {
+      "shelf": "Shelf",
+      "packing": "Packing"
+    },
+    "hint": "Click the scene: place or remove a 2×2 shelf, or move the packing zone. “Run shift” re-computes with your layout",
+    "reset": "Reset edits"
+  },
+  "status": {
+    "busy": "Computing the shift…",
+    "empty": "The shift has not run yet"
+  },
+  "compare": {
+    "view": "View:",
+    "before": "Before",
+    "after": "After",
+    "improvement": "distance −{percent}%"
+  },
+  "metrics": {
+    "title": "Shift metrics",
+    "compareTitle": "Before and after optimization",
+    "distance": "Distance per order",
+    "time": "Pick time",
+    "congestion": "Congestion",
+    "ordersPerHour": "Orders/h per picker",
+    "trips": "Trips per order",
+    "completed": "Orders completed"
+  },
+  "unit": {
+    "meters": "m",
+    "seconds": "s"
+  },
+  "legend": {
+    "dry": "Dry zone",
+    "cool": "Cooling",
+    "frozen": "Frozen",
+    "packing": "Packing",
+    "walking": "Walking",
+    "picking": "Picking",
+    "packingActivity": "Packing",
+    "idle": "Idle"
+  },
+  "error": {
+    "load": "Failed to load presets",
+    "run": "Failed to run the shift",
+    "unknownPreset": "Unknown topology preset",
+    "invalidTopology": "Topology failed validation",
+    "tooLong": "The simulation did not finish in time"
+  }
+}

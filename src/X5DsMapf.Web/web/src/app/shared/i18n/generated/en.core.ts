@@ -34,6 +34,7 @@ export default {
   "core.nav.logOut": "Log out",
   "core.nav.members": "Members",
   "core.nav.profile": "Profile",
+  "core.nav.simulation": "Darkstore simulator",
   "core.nav.toggleMenu": "Show or hide the menu",
   "core.nav.workspace": "Active space",
   "core.nav.workspaceSettings": "Space settings",

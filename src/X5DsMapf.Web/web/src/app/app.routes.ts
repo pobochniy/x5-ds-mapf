@@ -10,6 +10,7 @@ import { HOME_SCOPES } from './home/home.scopes';
 import { INVITE_SCOPES } from './invite/invite.scopes';
 import { MINIAPP_SCOPES } from './miniapp/miniapp.scopes';
 import { PROFILE_SCOPES } from './profile/profile.scopes';
+import { SIMULATION_SCOPES } from './simulation/simulation.scopes';
 import { WORKSPACE_SCOPES } from './workspace/workspace.scopes';
 
 /**
@@ -49,6 +50,12 @@ export const routes: Routes = [
     path: 'miniapp',
     data: { provider: 'telegram' },
     loadComponent: () => withScope(MINIAPP_SCOPES, import('./miniapp/miniapp.component')).then(m => m.MiniappComponent)
+  },
+  // Симулятор даркстора (спец. simulation, 8): публичный демо-раздел хакатона —
+  // без гарда, жюри открывает ссылку и сразу играет
+  {
+    path: 'simulation',
+    loadChildren: () => withScope(SIMULATION_SCOPES, import('./simulation/simulation.routes')).then(m => m.simulationRoutes)
   },
   {
     // «Добро пожаловать» (спец. accounts, 5.4) — первый экран аккаунта, заведённого

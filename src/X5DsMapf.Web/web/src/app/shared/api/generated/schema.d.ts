@@ -3270,6 +3270,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Simulation/Presets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SimulationPresetDto"][];
+                        "application/json": components["schemas"]["SimulationPresetDto"][];
+                        "text/json": components["schemas"]["SimulationPresetDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Simulation/Catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SkuDto"][];
+                        "application/json": components["schemas"]["SkuDto"][];
+                        "text/json": components["schemas"]["SkuDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Simulation/Run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SimulationRunRequestDto"];
+                    "text/json": components["schemas"]["SimulationRunRequestDto"];
+                    "application/*+json": components["schemas"]["SimulationRunRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SimulationRunResponseDto"];
+                        "application/json": components["schemas"]["SimulationRunResponseDto"];
+                        "text/json": components["schemas"]["SimulationRunResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/Simulation/Optimize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["SimulationRunRequestDto"];
+                    "text/json": components["schemas"]["SimulationRunRequestDto"];
+                    "application/*+json": components["schemas"]["SimulationRunRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["SimulationOptimizeResponseDto"];
+                        "application/json": components["schemas"]["SimulationOptimizeResponseDto"];
+                        "text/json": components["schemas"]["SimulationOptimizeResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Users/GetProfiles": {
         parameters: {
             query?: never;
@@ -4326,6 +4486,12 @@ export interface components {
             isNewAccount: boolean;
             mergePreview: components["schemas"]["MergePreviewDto"] | null;
         };
+        CellDto: {
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            y: number;
+        };
         ChangePasswordDto: {
             /** Format: password */
             currentPassword: string;
@@ -4483,11 +4649,32 @@ export interface components {
             /** Format: int32 */
             considered: number;
         };
+        OrderSummaryDto: {
+            /** Format: int32 */
+            number: number;
+            skuIds: string[];
+            /** Format: double */
+            pickTimeSeconds: number;
+            /** Format: double */
+            distanceMeters: number;
+        };
         /**
          * Format: int32
          * @enum {integer}
          */
         PermissionEnum: 0 | 1 | 2 | 3 | 4;
+        /**
+         * Format: int32
+         * @enum {integer}
+         */
+        PickerActivity: 0 | 1 | 2 | 3;
+        PickerFrameDto: {
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            y: number;
+            activity: components["schemas"]["PickerActivity"];
+        };
         PlanDocument: {
             operations: components["schemas"]["PlanOperation"][];
         };
@@ -4581,9 +4768,111 @@ export interface components {
             /** Format: password */
             newPasswordConfirm: string;
         };
+        ShelfDto: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            x: number;
+            /** Format: int32 */
+            y: number;
+            /** Format: int32 */
+            widthCells: number;
+            /** Format: int32 */
+            heightCells: number;
+            /** Format: int32 */
+            zone: number;
+            slots: components["schemas"]["ShelfSlotDto"][];
+        };
+        ShelfSlotDto: {
+            facing: components["schemas"]["CellDto"];
+            skuId: string | null;
+        };
+        SimulationMetricsDto: {
+            /** Format: double */
+            averageDistanceMeters: number;
+            /** Format: double */
+            averagePickTimeSeconds: number;
+            /** Format: double */
+            congestionDelayPercent: number;
+            /** Format: double */
+            ordersPerPickerHour: number;
+            /** Format: double */
+            tripsPerOrder: number;
+            /** Format: int32 */
+            completedOrders: number;
+            /** Format: int64 */
+            totalTicks: number;
+        };
+        SimulationOptimizeResponseDto: {
+            before: components["schemas"]["SimulationMetricsDto"];
+            after: components["schemas"]["SimulationMetricsDto"];
+            optimizedTopology: components["schemas"]["TopologyDto"];
+            catalog: components["schemas"]["SkuDto"][];
+            traceAfter: components["schemas"]["SimulationTickDto"][];
+            heatmapAfter: number[][];
+            /** Format: double */
+            distanceImprovementPercent: number;
+        };
+        SimulationPresetDto: {
+            id: string;
+            name: string;
+            description: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+        };
+        SimulationRunRequestDto: {
+            presetId?: string | null;
+            topology?: components["schemas"]["TopologyDto"] | null;
+            /** Format: int32 */
+            pickerCount: number;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            seed: number;
+            /** Format: double */
+            rushHourFactor: number;
+        };
+        SimulationRunResponseDto: {
+            metrics: components["schemas"]["SimulationMetricsDto"];
+            topology: components["schemas"]["TopologyDto"];
+            catalog: components["schemas"]["SkuDto"][];
+            trace: components["schemas"]["SimulationTickDto"][];
+            heatmap: number[][];
+            orders: components["schemas"]["OrderSummaryDto"][];
+        };
+        SimulationTickDto: {
+            /** Format: int64 */
+            tick: number;
+            pickers: components["schemas"]["PickerFrameDto"][];
+        };
+        SkuDto: {
+            id: string;
+            name: string;
+            category: string;
+            /** Format: int32 */
+            zone: number;
+            /** Format: double */
+            popularity: number;
+            /** Format: double */
+            weightKg: number;
+            /** Format: double */
+            volumeLiters: number;
+            /** Format: int32 */
+            pickTicks: number;
+        };
         TelegramAuthDto: {
             initData?: string | null;
             language?: string | null;
+        };
+        TopologyDto: {
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            packing: components["schemas"]["CellDto"];
+            shelves: components["schemas"]["ShelfDto"][];
         };
         UnlinkDto: {
             provider: components["schemas"]["ExternalProvider"];

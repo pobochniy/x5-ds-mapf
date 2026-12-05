@@ -43,6 +43,7 @@ const ENUMS = [
   { ts: 'src/app/shared/enums/permission.enum.ts', name: 'PermissionEnum' },
   { ts: 'src/app/shared/enums/invitation-status.enum.ts', name: 'InvitationStatusEnum' },
   { ts: 'src/app/shared/enums/external-provider.enum.ts', name: 'ExternalProviderEnum', cs: 'ExternalProvider' },
+  { ts: 'src/app/shared/enums/picker-activity.enum.ts', name: 'PickerActivityEnum', cs: 'PickerActivity' },
   { ts: 'src/app/shared/models/assistant.model.ts', name: 'AssistantMessageRole' },
   { ts: 'src/app/shared/models/assistant.model.ts', name: 'AssistantPlanStatus' },
   { ts: 'src/app/shared/models/assistant.model.ts', name: 'AssistantRunStatus' },

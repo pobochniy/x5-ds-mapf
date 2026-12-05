@@ -1,0 +1,527 @@
+import {
+  ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal, viewChild
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { SimulationApiService } from './simulation-api.service';
+import {
+  SimulationMetricsModel, SimulationOptimizeResponseModel, SimulationPresetModel,
+  SimulationRunRequestModel, SimulationRunResponseModel, SimulationTickModel, TopologyModel
+} from './simulation.models';
+import { injectI18n } from '../shared/i18n/inject-i18n';
+import { formatNumber } from '../shared/i18n/format.util';
+import { SIMULATION_SCOPES } from './simulation.scopes';
+import { AlertsService } from '../shared/alerts/alerts.service';
+import { serverErrorMessage } from '../shared/core/server-error.util';
+
+/** Что рисует сцена: топология, тред прогона и тепловая карта */
+interface SceneData {
+  topology: TopologyModel;
+  trace: SimulationTickModel[];
+  heatmap: number[][];
+}
+
+/** Метрики для дашборда: «До/После» в сравнении, иначе метрики прогона */
+interface MetricsView {
+  before: SimulationMetricsModel;
+  after: SimulationMetricsModel;
+  improvement: number;
+}
+
+/** Цвета зон температурной цепочки (спец. simulation, 2.1) — на canvas, не в CSS */
+const ZONE_COLORS = ['#f59e0b', '#3b82f6', '#06b6d4'];
+const ZONE_BORDERS = ['#b45309', '#1d4ed8', '#0e7490'];
+
+/** Цвета пикеров по состоянию: стоит, идёт, выбирает, упаковывает */
+const ACTIVITY_COLORS = ['#9ca3af', '#22c55e', '#eab308', '#a855f7'];
+
+/** Кадров хвоста тропы, которые рисуем за пикером */
+const TRAIL_FRAMES = 40;
+
+/** Инструменты конструктора: стеллаж кликом, упаковка переносится отдельно */
+type EditTool = 'shelf' | 'packing';
+
+/**
+ * Симулятор даркстора (спец. simulation, 8): публичный демо-раздел — сцена Canvas
+ * сверху (сетка, стеллажи зон, пикеры, тепловая карта, тропы), панель управления
+ * сменой, дашборд метрик «До/После» и конструктор топологии кликом.
+ *
+ * Смена играется кадрово: тред с сервера прорежен до ~6000 кадров, проигрыватель
+ * тянет его с ускорением ×1–×60
+ */
+@Component({
+  selector: 'app-simulation',
+  imports: [FormsModule],
+  templateUrl: './simulation.component.html',
+  styleUrl: './simulation.component.css',
+  changeDetection: ChangeDetectionStrategy.OnPush
+})
+export class SimulationComponent implements OnInit, OnDestroy {
+  protected readonly i18n = injectI18n(...SIMULATION_SCOPES);
+  private readonly api = inject(SimulationApiService);
+  private readonly alerts = inject(AlertsService);
+
+  private readonly canvas = viewChild<ElementRef<HTMLCanvasElement>>('scene');
+
+  // ── Настройки смены ──
+
+  readonly presets = signal<SimulationPresetModel[]>([]);
+  readonly presetId = signal('express-350');
+  readonly pickers = signal(4);
+  readonly orders = signal(40);
+  readonly seed = signal(42);
+  readonly rushHour = signal(false);
+
+  /** Кадров треда в секунду проигрывателя */
+  readonly speed = signal(12);
+
+  // ── Состояние проигрывателя и сцены ──
+
+  readonly busy = signal(false);
+  readonly playing = signal(false);
+  readonly frame = signal(0);
+  readonly runResult = signal<SimulationRunResponseModel | null>(null);
+  readonly optimizeResult = signal<SimulationOptimizeResponseModel | null>(null);
+
+  /** 'run' — обычная смена; 'compare' — сравнение «До/После» после оптимизации */
+  readonly mode = signal<'run' | 'compare'>('run');
+
+  /** 'before' — тред исходной выкладки; 'after' — тред оптимизированной */
+  readonly phase = signal<'before' | 'after'>('before');
+
+  readonly showHeatmap = signal(true);
+  readonly showTrails = signal(true);
+  readonly editMode = signal(false);
+  readonly editTool = signal<EditTool>('shelf');
+
+  /** Топология, отредактированная конструктором; null — как приш с сервера */
+  private editedTopology: TopologyModel | null = null;
+  readonly topologyDirty = signal(false);
+
+  // ── Внутреннее ──
+
+  private animationId: number | null = null;
+  private lastFrameTime = 0;
+
+  /** Данные текущей сцены: «До» — runResult, «После» — optimizeResult */
+  protected readonly scene = computed<SceneData | null>(() => {
+    const optimize = this.optimizeResult();
+    if (this.mode() === 'compare' && optimize != null && this.phase() === 'after') {
+      return {
+        topology: optimize.optimizedTopology,
+        trace: optimize.traceAfter,
+        heatmap: optimize.heatmapAfter
+      };
+    }
+
+    const run = this.runResult();
+    return run == null ? null : { topology: run.topology, trace: run.trace, heatmap: run.heatmap };
+  });
+
+  protected readonly metrics = computed<MetricsView | null>(() => {
+    const optimize = this.optimizeResult();
+    if (this.mode() === 'compare' && optimize != null) {
+      return {
+        before: optimize.before,
+        after: optimize.after,
+        improvement: optimize.distanceImprovementPercent
+      };
+    }
+
+    const run = this.runResult();
+    return run == null ? null : { before: run.metrics, after: run.metrics, improvement: 0 };
+  });
+
+  constructor() {
+    // перерисовка на кадре и настройках; цикл проигрывателя рисует сама
+    effect(() => {
+      this.frame();
+      this.scene();
+      this.showHeatmap();
+      this.showTrails();
+      this.editMode();
+      this.draw();
+    });
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      this.presets.set(await this.api.presets());
+    } catch (error) {
+      this.alerts.push('danger', serverErrorMessage(error, this.i18n, this.i18n.t('simulation.error.load')));
+    }
+
+    await this.runShift();
+  }
+
+  ngOnDestroy(): void {
+    this.stopAnimation();
+  }
+
+  // ── Команды ──
+
+  private requestOf(): SimulationRunRequestModel {
+    return {
+      presetId: this.presetId(),
+      topology: this.editedTopology,
+      pickerCount: this.pickers(),
+      orders: this.orders(),
+      seed: this.seed(),
+      rushHourFactor: this.rushHour() ? 3 : 1
+    };
+  }
+
+  /** Запустить смену; «час пик» — всплеск потока заказов ×3 (спец. simulation, 3.2) */
+  async runShift(): Promise<void> {
+    this.stop();
+    this.busy.set(true);
+    try {
+      const result = await this.api.run(this.requestOf());
+      this.runResult.set(result);
+      this.optimizeResult.set(null);
+      this.mode.set('run');
+      this.phase.set('before');
+      this.frame.set(0);
+      this.playing.set(true);
+      this.startAnimation();
+    } catch (error) {
+      this.alerts.push('danger', serverErrorMessage(error, this.i18n, this.i18n.t('simulation.error.run')));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  async runRushHour(): Promise<void> {
+    this.rushHour.set(true);
+    await this.runShift();
+  }
+
+  /**
+   * Оптимизировать выкладку: сервер считает «До» и «После» на одном потоке заказов
+   * и отдаёт оптимизированную раскладку с тредом «После» (спец. simulation, 6)
+   */
+  async optimizeLayout(): Promise<void> {
+    this.stop();
+    this.busy.set(true);
+    try {
+      const result = await this.api.optimize(this.requestOf());
+      this.optimizeResult.set(result);
+      this.mode.set('compare');
+      this.phase.set('after');
+      this.frame.set(0);
+      this.playing.set(true);
+      this.startAnimation();
+    } catch (error) {
+      this.alerts.push('danger', serverErrorMessage(error, this.i18n, this.i18n.t('simulation.error.run')));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  /** Смотреть «До» или «После» в режиме сравнения */
+  setPhase(phase: 'before' | 'after'): void {
+    this.phase.set(phase);
+    this.frame.set(0);
+    this.playing.set(true);
+    this.startAnimation();
+  }
+
+  togglePlay(): void {
+    if (this.playing()) {
+      this.stopAnimation();
+      this.playing.set(false);
+    } else {
+      this.playing.set(true);
+      this.startAnimation();
+    }
+  }
+
+  /** Вернуть чистую топологию пресета — правки конструктора сбрасываются */
+  resetTopology(): void {
+    this.editedTopology = null;
+    this.topologyDirty.set(false);
+  }
+
+  // ── Для шаблона ──
+
+  /** Числа метрик — формат по языку интерфейса (спец. home, «даты и числа») */
+  protected format(value: number): string {
+    return formatNumber(this.i18n.lang(), value, { maximumFractionDigits: 1 });
+  }
+
+  protected improvementText(): string {
+    const improvement = this.metrics()?.improvement ?? 0;
+    return this.format(Math.abs(improvement));
+  }
+
+  /** Описание выбранного пресета — жюри должно понимать, что за зал перед ним */
+  protected readonly presetDescription = computed(() => {
+    const preset = this.presets().find(x => x.id === this.presetId());
+    return preset?.description ?? '';
+  });
+
+  private stop(): void {
+    this.stopAnimation();
+    this.playing.set(false);
+  }
+
+  // ── Проигрыватель ──
+
+  private startAnimation(): void {
+    if (this.animationId != null) return;
+    // в jsdom (и в SSR) кадрового цикла нет — проигрыватель просто доводит кадр до конца
+    if (typeof requestAnimationFrame !== 'function') {
+      const trace = this.scene()?.trace ?? [];
+      if (trace.length > 0) this.frame.set(trace.length - 1);
+      this.playing.set(false);
+      return;
+    }
+
+    this.lastFrameTime = performance.now();
+
+    const loop = (time: number) => {
+      const delta = (time - this.lastFrameTime) / 1000;
+      this.lastFrameTime = time;
+
+      const trace = this.scene()?.trace ?? [];
+      if (trace.length > 0) {
+        const next = this.frame() + this.speed() * delta;
+        if (next >= trace.length - 1) {
+          this.frame.set(trace.length - 1);
+          this.playing.set(false);
+          this.animationId = null;
+          return;
+        }
+
+        this.frame.set(next);
+      }
+
+      this.animationId = requestAnimationFrame(loop);
+    };
+
+    this.animationId = requestAnimationFrame(loop);
+  }
+
+  private stopAnimation(): void {
+    if (this.animationId != null) {
+      cancelAnimationFrame(this.animationId);
+      this.animationId = null;
+    }
+  }
+
+  // ── Конструктор топологии ──
+
+  /** Клик по сцене в режиме конструктора: стеллаж — поставить/убрать, упаковка — перенести */
+  protected onSceneClick(event: MouseEvent): void {
+    if (!this.editMode()) return;
+
+    const canvas = this.canvas()?.nativeElement;
+    const scene = this.scene();
+    if (canvas == null || scene == null) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const cell = rect.width / scene.topology.width;
+    const x = Math.floor((event.clientX - rect.left) / cell);
+    const y = Math.floor((event.clientY - rect.top) / cell);
+
+    const topology = this.editableTopology();
+    if (topology == null) return;
+
+    if (this.editTool() === 'packing') {
+      if (this.isWalkable(topology, x, y)) {
+        topology.packing = { x, y };
+        this.topologyDirty.set(true);
+        this.draw();
+      }
+
+      return;
+    }
+
+    if (x === topology.packing.x && y === topology.packing.y) return;
+
+    const shelfIndex = topology.shelves.findIndex(
+      s => x >= s.x && x < s.x + s.widthCells && y >= s.y && y < s.y + s.heightCells
+    );
+
+    if (shelfIndex >= 0) {
+      topology.shelves.splice(shelfIndex, 1);
+    } else if (this.canPlaceShelf(topology, x, y)) {
+      topology.shelves.push({
+        id: Math.max(0, ...topology.shelves.map(s => s.id)) + 1,
+        x,
+        y,
+        widthCells: 2,
+        heightCells: 2,
+        zone: 0,
+        slots: []
+      });
+    } else {
+      return;
+    }
+
+    this.topologyDirty.set(true);
+    this.draw();
+  }
+
+  /** Рабочая копия топологии: результат прогона или текущая правка */
+  private editableTopology(): TopologyModel | null {
+    if (this.editedTopology != null) return this.editedTopology;
+
+    const scene = this.scene();
+    if (scene == null) return null;
+
+    this.editedTopology = structuredClone(scene.topology);
+    return this.editedTopology;
+  }
+
+  private isWalkable(topology: TopologyModel, x: number, y: number): boolean {
+    if (x < 0 || y < 0 || x >= topology.width || y >= topology.height) return false;
+    return !topology.shelves.some(
+      s => x >= s.x && x < s.x + s.widthCells && y >= s.y && y < s.y + s.heightCells
+    );
+  }
+
+  /** Стеллаж 2×2 встаёт только целиком на свободную клетку */
+  private canPlaceShelf(topology: TopologyModel, x: number, y: number): boolean {
+    for (let dx = 0; dx < 2; dx++) {
+      for (let dy = 0; dy < 2; dy++) {
+        if (!this.isWalkable(topology, x + dx, y + dy)) return false;
+      }
+    }
+
+    return true;
+  }
+
+  // ── Отрисовка ──
+
+  private draw(): void {
+    const canvas = this.canvas()?.nativeElement;
+    const scene = this.scene();
+    if (canvas == null || scene == null) return;
+
+    const width = canvas.clientWidth;
+    if (width === 0) return;
+
+    const cell = width / scene.topology.width;
+    const height = cell * scene.topology.height;
+
+    canvas.width = Math.round(width * devicePixelRatio);
+    canvas.height = Math.round(height * devicePixelRatio);
+    canvas.style.height = `${height}px`;
+
+    const ctx = canvas.getContext('2d');
+    if (ctx == null) return;
+
+    ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+    ctx.clearRect(0, 0, width, height);
+    ctx.fillStyle = '#fdfdfd';
+    ctx.fillRect(0, 0, width, height);
+
+    this.drawGrid(ctx, scene, cell, width, height);
+    if (this.showHeatmap()) this.drawHeatmap(ctx, scene, cell);
+    this.drawShelves(ctx, scene, cell);
+    this.drawPacking(ctx, scene, cell);
+    if (this.showTrails()) this.drawTrails(ctx, scene, cell);
+    this.drawPickers(ctx, scene, cell);
+  }
+
+  private drawGrid(
+    ctx: CanvasRenderingContext2D, scene: SceneData, cell: number, width: number, height: number
+  ): void {
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= scene.topology.width; x += 2) {
+      ctx.moveTo(x * cell, 0);
+      ctx.lineTo(x * cell, height);
+    }
+    for (let y = 0; y <= scene.topology.height; y += 2) {
+      ctx.moveTo(0, y * cell);
+      ctx.lineTo(width, y * cell);
+    }
+    ctx.stroke();
+  }
+
+  private drawHeatmap(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    let max = 0;
+    for (const column of scene.heatmap) {
+      for (const value of column) {
+        if (value > max) max = value;
+      }
+    }
+    if (max === 0) return;
+
+    for (let x = 0; x < scene.heatmap.length; x++) {
+      for (let y = 0; y < scene.heatmap[x].length; y++) {
+        const value = scene.heatmap[x][y];
+        if (value === 0) continue;
+        ctx.fillStyle = `rgba(239, 68, 68, ${0.5 * value / max})`;
+        ctx.fillRect(x * cell, y * cell, cell, cell);
+      }
+    }
+  }
+
+  private drawShelves(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    for (const shelf of scene.topology.shelves) {
+      ctx.fillStyle = ZONE_COLORS[shelf.zone] ?? ZONE_COLORS[0];
+      ctx.strokeStyle = ZONE_BORDERS[shelf.zone] ?? ZONE_BORDERS[0];
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(shelf.x * cell, shelf.y * cell, shelf.widthCells * cell, shelf.heightCells * cell);
+      ctx.strokeRect(shelf.x * cell, shelf.y * cell, shelf.widthCells * cell, shelf.heightCells * cell);
+    }
+  }
+
+  private drawPacking(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    const { x, y } = scene.topology.packing;
+    ctx.fillStyle = '#374151';
+    ctx.fillRect(x * cell - cell * 0.2, y * cell - cell * 0.2, cell * 1.4, cell * 1.4);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `${Math.max(10, cell * 0.9)}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('📦', (x + 0.5) * cell, (y + 0.5) * cell);
+  }
+
+  private drawTrails(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    const trace = scene.trace;
+    if (trace.length === 0) return;
+
+    const current = Math.min(Math.floor(this.frame()), trace.length - 1);
+    const from = Math.max(0, current - TRAIL_FRAMES);
+
+    ctx.strokeStyle = 'rgba(59, 130, 246, 0.35)';
+    ctx.lineWidth = Math.max(1.5, cell * 0.12);
+    for (let picker = 0; picker < trace[current].pickers.length; picker++) {
+      ctx.beginPath();
+      let started = false;
+      for (let tick = from; tick <= current; tick++) {
+        const frame = trace[tick].pickers[picker];
+        if (frame == null) continue;
+        if (!started) {
+          ctx.moveTo((frame.x + 0.5) * cell, (frame.y + 0.5) * cell);
+          started = true;
+        } else {
+          ctx.lineTo((frame.x + 0.5) * cell, (frame.y + 0.5) * cell);
+        }
+      }
+      ctx.stroke();
+    }
+  }
+
+  private drawPickers(ctx: CanvasRenderingContext2D, scene: SceneData, cell: number): void {
+    const trace = scene.trace;
+    if (trace.length === 0) return;
+
+    const current = Math.min(Math.floor(this.frame()), trace.length - 1);
+    const radius = Math.max(4, cell * 0.38);
+
+    for (const frame of trace[current].pickers) {
+      ctx.beginPath();
+      ctx.arc((frame.x + 0.5) * cell, (frame.y + 0.5) * cell, radius, 0, Math.PI * 2);
+      ctx.fillStyle = ACTIVITY_COLORS[frame.activity] ?? ACTIVITY_COLORS[0];
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+  }
+}

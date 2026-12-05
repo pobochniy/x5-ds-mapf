@@ -21,5 +21,9 @@
     <li routerLinkActive="link-active">
       <a routerLink="/help" (click)="onItemClick()"><svg [appIcon]="icons.CircleQuestionMark"></svg>{{ i18n.t('core.nav.help') }}</a>
     </li>
+    <!-- Симулятор даркстора — публичный демо-раздел хакатона, гостю тоже (спец. simulation, 8) -->
+    <li routerLinkActive="link-active">
+      <a routerLink="/simulation" (click)="onItemClick()"><svg [appIcon]="icons.Boxes"></svg>{{ i18n.t('core.nav.simulation') }}</a>
+    </li>
   </ul>
 </nav>

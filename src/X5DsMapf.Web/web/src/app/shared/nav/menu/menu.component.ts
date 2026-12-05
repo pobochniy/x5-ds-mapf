@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import Boxes from 'lucide/dist/esm/icons/boxes.mjs';
 import CircleQuestionMark from 'lucide/dist/esm/icons/circle-question-mark.mjs';
 import CircleUser from 'lucide/dist/esm/icons/circle-user.mjs';
 import House from 'lucide/dist/esm/icons/house.mjs';
@@ -19,7 +20,7 @@ import { injectI18n } from '../../i18n/inject-i18n';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class NavMenuComponent {
-  protected readonly icons = { CircleQuestionMark, CircleUser, House, Users };
+  protected readonly icons = { Boxes, CircleQuestionMark, CircleUser, House, Users };
 
   protected readonly i18n = injectI18n();
   private readonly permissions = inject(PermissionsService);

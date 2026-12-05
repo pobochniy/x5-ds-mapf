@@ -26,6 +26,7 @@ export const LOADERS: Readonly<Record<Lang, Readonly<Record<LazyScope, () => Pro
     "invite": () => import('./en.invite'),
     "miniapp": () => import('./en.miniapp'),
     "profile": () => import('./en.profile'),
+    "simulation": () => import('./en.simulation'),
     "workspace": () => import('./en.workspace'),
   },
   ru: {
@@ -36,9 +37,10 @@ export const LOADERS: Readonly<Record<Lang, Readonly<Record<LazyScope, () => Pro
     "invite": () => import('./ru.invite'),
     "miniapp": () => import('./ru.miniapp'),
     "profile": () => import('./ru.profile'),
+    "simulation": () => import('./ru.simulation'),
     "workspace": () => import('./ru.workspace'),
   },
 };
 
 /** Все словари по именам — состав проверяет `i18n-parity.spec.ts` */
-export const SCOPES: readonly Scope[] = ["assistant","auth","core","help","home","invite","miniapp","profile","workspace"];
+export const SCOPES: readonly Scope[] = ["assistant","auth","core","help","home","invite","miniapp","profile","simulation","workspace"];

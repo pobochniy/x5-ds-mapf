@@ -34,6 +34,7 @@ export default {
   "core.nav.logOut": "Выйти",
   "core.nav.members": "Участники",
   "core.nav.profile": "Профиль",
+  "core.nav.simulation": "Симулятор даркстора",
   "core.nav.toggleMenu": "Показать или скрыть меню",
   "core.nav.workspace": "Активное пространство",
   "core.nav.workspaceSettings": "Настройки пространств",
