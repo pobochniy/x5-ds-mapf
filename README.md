@@ -1,228 +1,84 @@
-# X5DsMapf
+# Цифровой двойник даркстора
 
-> **Сейчас это хакатон-проект, а не шаблон.** Фокус разработки — только веб-сайт:
-> цифровой двойник даркстора (MAPF-симуляция пикинга + ре-слоттинг планограммы).
-> VK-код удалён, мобильные/Telegram-обёртки — в запасе. Фокус, решения и план —
-> в [`HACKATHON.md`](HACKATHON.md).
+**Меньше километров — сборщикам, больше заказов — магазину.**
 
-## Запуск демо (для жюри)
+Симулятор даркстора, который показывает, как перестановка товаров на полках разгружает людей
+и одновременно поднимает показатели магазина. Всё проверяется на цифровом двойнике, до того
+как в реальном зале сдвинут хоть одну полку.
 
-Из корня репозитория — одна команда:
+![Демо: зал, оптимизация выкладки, «До / После»](docs/demo.gif)
+
+| | Сборщику | Магазину |
+|---|---|---|
+| **Пробег** | **−2,7 км** пешком за смену | **−23%** пробега на заказ |
+| **Нагрузка и скорость** | тяжёлое в 12 м от упаковки вместо 29 | **−13%** времени на сборку заказа |
+| **Пик** | заторов в проходах на 38% меньше | **+15%** запаса ёмкости: пик без найма |
+
+<sub>Прогон «Экспресс у дома»: 4 сборщика, 40 заказов, семя 42. «До» и «После» — две полные
+симуляции на одном и том же потоке заказов, меняется только выкладка. Километры за смену —
+пересчёт на 8 часов в темпе симуляции (21 заказ в час). Данные синтетические, залы смоделированы
+по открытым описаниям реальных дарксторов.</sub>
+
+## Зачем это
+
+Даркстор — магазин доставки. Сборщик за смену проходит больше 10 км, и бо́льшая часть его
+работы — ходьба до полок. Где стоит товар, решает сразу две вещи: как устанет человек и сколько
+заказов успеет собрать магазин.
+
+Оптимизатор выкладки сам предлагает, куда переложить товары: ходовое и тяжёлое — ближе к
+упаковке, то, что покупают вместе, — рядом. Симулятор прогоняет смену «До» и «После» и
+показывает разницу в цифрах, на тепловой карте и обычными словами: что переехало и сколько
+это дало.
+
+## Как посмотреть
+
+Три способа — от нуля минут до сборки из исходников. Для 2 и 3 нужен только
+[Docker](https://docs.docker.com/get-docker/); ключей, аккаунтов и внешних сервисов не нужно.
+
+### 1. Посмотреть гифку — 0 минут
+
+Она выше: главная → живой зал → «Оптимизировать выкладку» → пробег 69 → 53 м → «До / После».
+
+### 2. Запустить готовую сборку — 1–2 минуты
+
+Образы API и сайта уже собраны и лежат в репозитории
+([`prebuilt/`](prebuilt), 84 МБ); PostgreSQL и Qdrant Docker скачает сам. Из корня репозитория:
+
+```bash
+docker load -i prebuilt/x5dsmapf-demo-images.tar.xz
+docker compose -f docker-compose.prebuilt.yml up
+```
+
+### 3. Собрать из исходников — 4–5 минут
 
 ```bash
 docker compose -f docker-compose.demo.yml up --build
 ```
 
-Первая сборка занимает несколько минут (образы API и клиента собираются из
-исходников). Затем открыть:
+### Дальше — открыть http://localhost:8080
 
-**http://localhost:8080/simulation**
+- **«Запустить симулятор»** — смена в зале идёт сама.
+- **«▶ Показать демо»** — тур из пяти шагов: смена → тепловая карта → час пик → оптимизация →
+  результат. Можно смотреть без ведущего.
+- **«Оптимизировать выкладку»** — главное действие: числа «До → После» и объяснение результата.
+- Можно крутить ручки: час пик ×3, крупный хаб, число сборщиков и заказов, свой зал в конструкторе.
+- **«Справка»** в меню — как читать метрики и как устроена оптимизация.
 
-На странице — цифровой двойник даркстора: смена пикеров идёт сама (пресет
-«Экспресс-даркстор», 4 пикера, 40 заказов). Кнопка **«Оптимизировать выкладку»**
-переставляет товары на стеллажах по графу совместных покупок и показывает
-«До / После»: пробег, время сборки, заторы и тепловую карту трафика. Ещё на
-странице: «Час пик ×3», пресет крупного хаба, число пикеров и заказов,
-конструктор топологии кликом.
+Остановить: `Ctrl+C`, затем `docker compose -f <тот же файл> down`.
 
-Остановить: `Ctrl+C`, затем `docker compose -f docker-compose.demo.yml down`.
+## Что внутри
 
-Никаких ключей, аккаунтов и внешних сервисов не нужно: все данные синтетические,
-симулятор stateless. Подробное устройство — [`specs/simulation.md`](specs/simulation.md).
+- **Живой зал в 2D и 3D** — сборщики ходят по залу с тремя температурными зонами.
+- **Честные заторы** — движение рассчитано как задача поиска пути для нескольких агентов (MAPF):
+  в узких проходах сборщики уступают друг другу, а не проходят сквозь.
+- **Оптимизация выкладки** (ре-слоттинг) — по частоте заказов, весу и парам «покупают вместе».
+- **«До / После» с объяснением** — пробег, время сборки, заторы, тепловая карта, топ переездов.
+- **Конструктор зала**, час пик, два формата (экспресс ~500 м² и хаб ~950 м²), экспорт в CSV.
 
-Дальше — про шаблон, на котором стоит проект.
+Движок симуляции — .NET 10 (`X5DsMapf.Services/Simulation`), клиент — Angular + three.js.
+Устройство и калибровка — [`specs/simulation.md`](specs/simulation.md).
 
----
+## Для разработчиков
 
-Шаблон `dotnet new` для pet-проекта: ASP.NET Core API + Angular. Из него получается готовая
-основа — аккаунты, права, инфраструктура и выкатка, — на которую проект кладёт свою предметную
-область.
-
-Этот файл — оглавление. Всё содержательное живёт в документах, на которые он ссылается:
-поведение — в `specs/`, правила работы с кодом — в `agents.md` каждой подсистемы,
-срезанные углы — в `tech-debt/`, сервер — в `IaC/`. Дублировать их здесь не нужно — копия
-расходится с оригиналом первой.
-
-## Стек
-
-- **Бэкенд:** ASP.NET Core (.NET 10), EF Core, PostgreSQL 18 (Npgsql, snake_case)
-- **Поиск:** Qdrant и эмбеддер llama.cpp (`multilingual-e5-small`), полнотекст — PostgreSQL `tsvector`
-- **Клиент:** Angular
-- **Тесты:** xUnit v3, `WebApplicationFactory`, PostgreSQL и Qdrant в Testcontainers
-- **Инфраструктура:** Docker Compose, nginx, одна виртуалка ([`IaC/`](IaC))
-
-## Спецификации — что за продукт и как он себя ведёт
-
-[`specs/README.md`](specs/README.md) — таблица спецификаций: авторизация и права, аккаунты,
-почта, админка, поиск, справка, инфраструктура.
-
-## Справка — что продукт рассказывает о себе
-
-[`help/`](help/) — короткие статьи для пользователя о том, как работает сайт; по ним будет
-отвечать ИИ-ассистент (`specs/help.md`). Правится через skill `help-sync`
-(`.claude/skills/help-sync`), не руками в обход карты `help/_map.yml`: `HelpCheck` в ПР
-(`help-check.yml`) не пускает в статьи технические слова и сверяет карту со спецификациями.
-
-## agents.md — как писать код в этом репозитории
-
-Перед тем как трогать подсистему, прочитайте её `agents.md`: принятые паттерны, правила
-тестов и типовые грабли.
-
-| Подсистема | Документ |
-|---|---|
-| Клиент (Angular) | [`src/X5DsMapf.Web/agents.md`](src/X5DsMapf.Web/agents.md) |
-| Бэкенд (ASP.NET Core) | [`src/X5DsMapf.Api/agents.md`](src/X5DsMapf.Api/agents.md) |
-| Сущности и DTO | [`src/X5DsMapf.Db/agents.md`](src/X5DsMapf.Db/agents.md) |
-| Тесты | [`tests/X5DsMapf.Tests/agents.md`](tests/X5DsMapf.Tests/agents.md) |
-
-## Технический долг
-
-[`tech-debt/README.md`](tech-debt/README.md) — таблица осознанно срезанных углов: один файл
-на задачу, в каждом записано, почему так и при каком условии возвращаться.
-
-## Запуск
-
-Решение — [`X5DsMapf.slnx`](X5DsMapf.slnx): проекты в `src/`, тесты в `tests/`.
-Миграции базы — [`src/X5DsMapf.Db/README.md`](src/X5DsMapf.Db/README.md).
-
-```bash
-docker compose up -d              # инфраструктура: база, Qdrant, эмбеддер (веса качает сам, 126 МБ)
-
-cd src/X5DsMapf.Api && dotnet run          # API на :5148
-
-cd src/X5DsMapf.Web/web
-npm ci
-npm start                         # dev-сервер, в API ходит через proxy.conf.json
-npm run build                     # прод-сборка
-
-npm run start:admin               # админка на :4201, тот же proxy.conf.json (specs/admin.md)
-npm run test:admin                # её тесты — свой прогон, не на pre-push
-npm run build:admin               # её сборка со своим бюджетом (600 КБ)
-npm run api:types                 # типы DTO клиента из OpenAPI документа API — после правки DTO на сервере
-```
-
-Тесты сервера — `dotnet test --solution X5DsMapf.slnx` (нужен запущенный Docker: тесты идут на настоящем
-PostgreSQL и Qdrant в Testcontainers, [`tests/X5DsMapf.Tests/agents.md`](tests/X5DsMapf.Tests/agents.md)).
-Тесты клиента — Vitest в jsdom, без браузера: `npx ng test pet-template --watch=false`
-в `src/X5DsMapf.Web/web` (проект назван явно: второй в `angular.json` — админка).
-
-### Проверки до коммита и до пуша
-
-```bash
-git config core.hooksPath .githooks
-```
-
-Один раз на клон: хуки лежат в [`.githooks/`](.githooks), но git сам их не включает. Что
-и когда они гоняют — `specs/infrastructure.md`, раздел 4; обойти на один раз — `--no-verify`.
-`dotnet test` в хуках нет: тесты сервера идут в ПР и воротами выкатки.
-
-### ПР и выкатка
-
-В каждом ПР на облачном раннере — тесты сервера (`api-tests.yml`), клиента (`web-tests.yml`)
-и справки (`help-check.yml`: `HelpCheck lint`, `map`, `refs`). Выкатка — руками, Actions →
-Run workflow; push в `main` ничего не выкатывает, а красная ветка до прода не доезжает: те же
-тесты стоят воротами в workflow выкатки. Выкатка API ждёт `/health` (база и Qdrant) и сама
-возвращает прежний образ, если новый не ответил. Таблица ворот —
-`specs/infrastructure.md`, раздел 5; выкатка API — 6, клиента — 7.
-
-Откат API — `Rollback Api`, версии — `List Api Versions`, дамп базы — `Backup Db` (ещё и каждую
-ночь, копия вне VM — по настройке; [`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), разделы 7 и 10).
-Админка (`adminka.example.com`) почти всё время закрыта на nginx; открыть на 1–8 часов —
-`Admin Access` (`IaC/DEPLOYMENT.md`, раздел 8, и
-[`tech-debt/admin-perimeter.md`](tech-debt/admin-perimeter.md)).
-
-### Конфигурация и секреты
-
-`appsettings*.json` в репозитории — примеры и значения для разработки, а не секреты.
-Боевые значения живут в секретах и переменных GitHub и приходят в контейнер переменными
-окружения при выкатке — таблицы в `specs/infrastructure.md`, раздел 9, и
-[`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), раздел 6. Адреса соседних контейнеров —
-и настройки почты без пароля — не секреты: `src/X5DsMapf.Api/appsettings.Release.json`
-([`src/X5DsMapf.Api/agents.md`](src/X5DsMapf.Api/agents.md), «Конфигурация и секреты»).
-
-## Поиск: подключить к своей сущности
-
-В шаблоне поиск — только механизм: эмбеддер, Qdrant, индексация через очередь, слияние RRF,
-реиндекс в админке. Сущностей с текстом нет — раздел проекта подключает свою
-([`specs/search.md`](specs/search.md), раздел 9; образец — тестовая сущность
-`tests/X5DsMapf.Tests/Features/Search/TestNotes`):
-
-1. **Тип** — значение в конец `SearchEntityType` (`src/X5DsMapf.Shared/Enums`).
-2. **Колонка для слов** — `NpgsqlTsVector SearchVector` у сущности и
-   `HasFullTextSearch(x => x.SearchVector, x => new { x.Title, x.Body })` в модели, затем миграция.
-3. **Источник текста** — `ISearchSource` своего типа (`Load`: `# Заголовок` + тело и `WorkspaceId`;
-   `AllIds` — для реиндекса), регистрация — `services.AddSearchSource<T>()`.
-4. **Индексация** — `db.Enqueue(SearchIndex.Of(тип, id))` тем же `SaveChanges`, что создание,
-   правка и удаление; точки снесённого пространства уносит ядро (`WorkspaceService.PurgeContents`).
-5. **Поиск** — `HybridSearch.Vector` (фильтр по пространству — обязательное поле `VectorQuery`)
-   плюс свой запрос по `SearchVector` **с фильтром по `WorkspaceId`**, слияние — `HybridSearch.Ranked`.
-6. **Эндпоинт и экран** — `GET {Раздел}/Search?q=` под правами списка, `shared-search-box` над списком.
-7. **Тесты** — изоляция пространства, правка, удаление — по образцу `Features/Search/SearchIndexWorker`.
-8. **Выкат** — полный реиндекс: админка → «Сводка» → «Поиск» → «Переиндексировать».
-
-## Шаблон
-
-### Установить из GitHub
-
-```bash
-git clone https://github.com/pobochniy/pet-template ~/proj/pet-template && dotnet new install ~/proj/pet-template
-```
-
-### Создать проект
-
-```bash
-dotnet new pet -n MyAwesomeProject -o folderName --domain myawesome.ru
-```
-
-Появится папка `folderName/`, в которой `X5DsMapf` и `x5dsmapf` заменены на
-`MyAwesomeProject` и `myawesomeproject`, а домен-заглушка шаблона — на значение `--domain`: в nginx и certbot, workflow, `appsettings*.json`, клиенте, письмах, документации
-и тестах, вместе с `adminka.` и `grafana.` (`specs/infrastructure.md`, 13). Имя Angular-проекта
-клиента `pet-template` (`angular.json`, `package.json`, `ng test pet-template`) остаётся
-как есть: `dotnet new` заменяет только написания `X5DsMapf` и `x5dsmapf`.
-
-В проект попадают `specs/`, `tech-debt/`, `help/` и `.claude/skills/` — документация механизмов
-ядра и skill справки; не попадают `plan/`, личные настройки Claude Code, `bin/`, `obj/`,
-`node_modules/` и сборки клиента. Полный список — `exclude` в `.template.config/template.json`.
-
-### Новый проект из шаблона: что настроить
-
-1. **Git, хуки и биты исполнения** — `dotnet new` снимает бит исполнения со скриптов, а git
-   хук без него молча пропускает (`specs/infrastructure.md`, 13):
-   ```bash
-   cd folderName && git init && git config core.hooksPath .githooks
-   chmod +x .githooks/* IaC/*.sh IaC/postgres/init/*.sh   # бит уйдёт в git с первым коммитом
-   ```
-2. **Домен** — проект создан без `--domain`: домен сейчас `example.com`, заменить его поиском
-   по всему репозиторию.
-   DNS: A-записи домена, `www.`, `adminka.`, `grafana.` на виртуалку ([`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), 3, 8, 11).
-3. **GitHub → Settings → Secrets and variables → Actions** — секреты и переменные по таблицам
-   [`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), 6 (без `MIGRATIONS_DB_CONNECTION_STRING` выкатка
-   не идёт, пустые ключи площадок и ассистента выключают свою функцию); копия бэкапа вне VM —
-   `BACKUP_S3_*`, там же, 10.
-4. **Сервер** — self-hosted runner, `IaC/.env` (`POSTGRES_PASSWORD`, `APP_DB_PASSWORD`,
-   `APP_DB_OWNER_PASSWORD`, `POSTGRES_EXPORTER_PASSWORD`), сертификат, первый админ, адреса
-   замка админки — [`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md) по порядку разделов.
-5. **Почта** — `MailOptions` в `src/X5DsMapf.Api/appsettings.Release.json` и DNS-записи
-   SPF/DKIM/DMARC ([`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), 6, «Почта»; `specs/mail.md`).
-6. **Telegram** — бот, mini-app и адреса возврата
-   ([`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), 6, «Вход через Telegram»).
-
-### Обновить
-
-После пуша в репозиторий — склонировать заново и переустановить с `--force`:
-
-```bash
-rm -rf ~/proj/pet-template && git clone https://github.com/pobochniy/pet-template ~/proj/pet-template && dotnet new install ~/proj/pet-template --force
-```
-
-### Удалить
-
-```bash
-dotnet new uninstall ~/proj/pet-template
-```
-
-### Установить из рабочей копии
-
-```bash
-dotnet new install ./
-```
+Стек, устройство, тесты и правила работы с кодом — [`DEVELOPMENT.md`](DEVELOPMENT.md).
+Как перезаписать гифку — [`tools/demo-gif/record.js`](tools/demo-gif/record.js).

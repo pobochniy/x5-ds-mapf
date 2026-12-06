@@ -1,0 +1,76 @@
+# Демо из готовых образов — без сборки исходников (README, «Способ 2»).
+#
+#   docker load -i prebuilt/x5dsmapf-demo-images.tar.xz
+#   docker compose -f docker-compose.prebuilt.yml up
+#
+# затем открыть http://localhost:8080. Образы API и клиента лежат в архиве
+# prebuilt/ (собраны из этого же репозитория, `docker-compose.demo.yml`);
+# PostgreSQL и Qdrant — стандартные образы, Docker скачает их сам.
+#
+# Отличие от docker-compose.demo.yml: схему базы ставит не образ с .NET SDK
+# (1.6 ГБ), а psql из образа PostgreSQL — скриптом prebuilt/migrate.sql
+# (`dotnet ef migrations script --idempotent`, повторный запуск ничего не ломает).
+#
+# Остановка: Ctrl+C и `docker compose -f docker-compose.prebuilt.yml down`.
+
+name: x5dsmapf-demo
+
+services:
+  postgres-demo:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: x5dsmapfdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - pg-demo-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d x5dsmapfdb"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  qdrant-demo:
+    image: qdrant/qdrant:v1.20.0
+    volumes:
+      - qdrant-demo-data:/qdrant/storage
+
+  # Схема базы — один раз, до старта API
+  migrate-demo:
+    image: postgres:18
+    environment:
+      PGPASSWORD: postgres
+    volumes:
+      - ./prebuilt/migrate.sql:/migrate.sql:ro
+    command: ["psql", "-h", "postgres-demo", "-U", "postgres", "-d", "x5dsmapfdb",
+              "-v", "ON_ERROR_STOP=1", "-q", "-f", "/migrate.sql"]
+    depends_on:
+      postgres-demo:
+        condition: service_healthy
+
+  api-demo:
+    image: x5dsmapf/api-demo:prebuilt
+    pull_policy: never
+    environment:
+      ConnectionStrings__AppConnection: Host=postgres-demo;Port=5432;Database=x5dsmapfdb;Username=postgres;Password=postgres
+      QdrantOptions__Host: qdrant-demo
+      SearchOptions__EmbeddingsEndpoint: http://localhost:1/v1
+      ASPNETCORE_ENVIRONMENT: Production
+    restart: on-failure
+    depends_on:
+      migrate-demo:
+        condition: service_completed_successfully
+      qdrant-demo:
+        condition: service_started
+
+  web-demo:
+    image: x5dsmapf/web-demo:prebuilt
+    pull_policy: never
+    ports:
+      - "8080:80"
+    depends_on:
+      - api-demo
+
+volumes:
+  pg-demo-data:
+  qdrant-demo-data:

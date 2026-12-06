@@ -1,0 +1,130 @@
+# Разработка: стек, устройство и правила
+
+> Продуктовая часть — в [README.md](README.md). Здесь — то, на чём проект стоит и как в нём работать.
+
+ASP.NET Core API + Angular. Под симулятором — платформа с аккаунтами, правами, поиском,
+инфраструктурой и выкаткой; в демо они не на пути жюри (симулятор публичный и без входа),
+но живут в коде и покрыты тестами.
+
+Этот файл — оглавление. Всё содержательное живёт в документах, на которые он ссылается:
+поведение — в `specs/`, правила работы с кодом — в `agents.md` каждой подсистемы,
+срезанные углы — в `tech-debt/`, сервер — в `IaC/`. Дублировать их здесь не нужно — копия
+расходится с оригиналом первой.
+
+## Стек
+
+- **Бэкенд:** ASP.NET Core (.NET 10), EF Core, PostgreSQL 18 (Npgsql, snake_case)
+- **Поиск:** Qdrant и эмбеддер llama.cpp (`multilingual-e5-small`), полнотекст — PostgreSQL `tsvector`
+- **Клиент:** Angular
+- **Тесты:** xUnit v3, `WebApplicationFactory`, PostgreSQL и Qdrant в Testcontainers
+- **Инфраструктура:** Docker Compose, nginx, одна виртуалка ([`IaC/`](IaC))
+
+## Спецификации — что за продукт и как он себя ведёт
+
+[`specs/README.md`](specs/README.md) — таблица спецификаций: авторизация и права, аккаунты,
+почта, админка, поиск, справка, инфраструктура.
+
+## Справка — что продукт рассказывает о себе
+
+[`help/`](help/) — короткие статьи для пользователя о том, как работает сайт; по ним будет
+отвечать ИИ-ассистент (`specs/help.md`). Правится через skill `help-sync`
+(`.claude/skills/help-sync`), не руками в обход карты `help/_map.yml`: `HelpCheck` в ПР
+(`help-check.yml`) не пускает в статьи технические слова и сверяет карту со спецификациями.
+
+## agents.md — как писать код в этом репозитории
+
+Перед тем как трогать подсистему, прочитайте её `agents.md`: принятые паттерны, правила
+тестов и типовые грабли.
+
+| Подсистема | Документ |
+|---|---|
+| Клиент (Angular) | [`src/X5DsMapf.Web/agents.md`](src/X5DsMapf.Web/agents.md) |
+| Бэкенд (ASP.NET Core) | [`src/X5DsMapf.Api/agents.md`](src/X5DsMapf.Api/agents.md) |
+| Сущности и DTO | [`src/X5DsMapf.Db/agents.md`](src/X5DsMapf.Db/agents.md) |
+| Тесты | [`tests/X5DsMapf.Tests/agents.md`](tests/X5DsMapf.Tests/agents.md) |
+
+## Технический долг
+
+[`tech-debt/README.md`](tech-debt/README.md) — таблица осознанно срезанных углов: один файл
+на задачу, в каждом записано, почему так и при каком условии возвращаться.
+
+## Запуск
+
+Решение — [`X5DsMapf.slnx`](X5DsMapf.slnx): проекты в `src/`, тесты в `tests/`.
+Миграции базы — [`src/X5DsMapf.Db/README.md`](src/X5DsMapf.Db/README.md).
+
+```bash
+docker compose up -d              # инфраструктура: база, Qdrant, эмбеддер (веса качает сам, 126 МБ)
+
+cd src/X5DsMapf.Api && dotnet run          # API на :5148
+
+cd src/X5DsMapf.Web/web
+npm ci
+npm start                         # dev-сервер, в API ходит через proxy.conf.json
+npm run build                     # прод-сборка
+
+npm run start:admin               # админка на :4201, тот же proxy.conf.json (specs/admin.md)
+npm run test:admin                # её тесты — свой прогон, не на pre-push
+npm run build:admin               # её сборка со своим бюджетом (600 КБ)
+npm run api:types                 # типы DTO клиента из OpenAPI документа API — после правки DTO на сервере
+```
+
+Тесты сервера — `dotnet test --solution X5DsMapf.slnx` (нужен запущенный Docker: тесты идут на настоящем
+PostgreSQL и Qdrant в Testcontainers, [`tests/X5DsMapf.Tests/agents.md`](tests/X5DsMapf.Tests/agents.md)).
+Тесты клиента — Vitest в jsdom, без браузера: `npx ng test pet-template --watch=false`
+в `src/X5DsMapf.Web/web` (проект назван явно: второй в `angular.json` — админка).
+
+### Проверки до коммита и до пуша
+
+```bash
+git config core.hooksPath .githooks
+```
+
+Один раз на клон: хуки лежат в [`.githooks/`](.githooks), но git сам их не включает. Что
+и когда они гоняют — `specs/infrastructure.md`, раздел 4; обойти на один раз — `--no-verify`.
+`dotnet test` в хуках нет: тесты сервера идут в ПР и воротами выкатки.
+
+### ПР и выкатка
+
+В каждом ПР на облачном раннере — тесты сервера (`api-tests.yml`), клиента (`web-tests.yml`)
+и справки (`help-check.yml`: `HelpCheck lint`, `map`, `refs`). Выкатка — руками, Actions →
+Run workflow; push в `main` ничего не выкатывает, а красная ветка до прода не доезжает: те же
+тесты стоят воротами в workflow выкатки. Выкатка API ждёт `/health` (база и Qdrant) и сама
+возвращает прежний образ, если новый не ответил. Таблица ворот —
+`specs/infrastructure.md`, раздел 5; выкатка API — 6, клиента — 7.
+
+Откат API — `Rollback Api`, версии — `List Api Versions`, дамп базы — `Backup Db` (ещё и каждую
+ночь, копия вне VM — по настройке; [`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), разделы 7 и 10).
+Админка (`adminka.example.com`) почти всё время закрыта на nginx; открыть на 1–8 часов —
+`Admin Access` (`IaC/DEPLOYMENT.md`, раздел 8, и
+[`tech-debt/admin-perimeter.md`](tech-debt/admin-perimeter.md)).
+
+### Конфигурация и секреты
+
+`appsettings*.json` в репозитории — примеры и значения для разработки, а не секреты.
+Боевые значения живут в секретах и переменных GitHub и приходят в контейнер переменными
+окружения при выкатке — таблицы в `specs/infrastructure.md`, раздел 9, и
+[`IaC/DEPLOYMENT.md`](IaC/DEPLOYMENT.md), раздел 6. Адреса соседних контейнеров —
+и настройки почты без пароля — не секреты: `src/X5DsMapf.Api/appsettings.Release.json`
+([`src/X5DsMapf.Api/agents.md`](src/X5DsMapf.Api/agents.md), «Конфигурация и секреты»).
+
+## Поиск: подключить к своей сущности
+
+Поиск в платформе — только механизм: эмбеддер, Qdrant, индексация через очередь, слияние RRF,
+реиндекс в админке. Сущностей с текстом нет — раздел проекта подключает свою
+([`specs/search.md`](specs/search.md), раздел 9; образец — тестовая сущность
+`tests/X5DsMapf.Tests/Features/Search/TestNotes`):
+
+1. **Тип** — значение в конец `SearchEntityType` (`src/X5DsMapf.Shared/Enums`).
+2. **Колонка для слов** — `NpgsqlTsVector SearchVector` у сущности и
+   `HasFullTextSearch(x => x.SearchVector, x => new { x.Title, x.Body })` в модели, затем миграция.
+3. **Источник текста** — `ISearchSource` своего типа (`Load`: `# Заголовок` + тело и `WorkspaceId`;
+   `AllIds` — для реиндекса), регистрация — `services.AddSearchSource<T>()`.
+4. **Индексация** — `db.Enqueue(SearchIndex.Of(тип, id))` тем же `SaveChanges`, что создание,
+   правка и удаление; точки снесённого пространства уносит ядро (`WorkspaceService.PurgeContents`).
+5. **Поиск** — `HybridSearch.Vector` (фильтр по пространству — обязательное поле `VectorQuery`)
+   плюс свой запрос по `SearchVector` **с фильтром по `WorkspaceId`**, слияние — `HybridSearch.Ranked`.
+6. **Эндпоинт и экран** — `GET {Раздел}/Search?q=` под правами списка, `shared-search-box` над списком.
+7. **Тесты** — изоляция пространства, правка, удаление — по образцу `Features/Search/SearchIndexWorker`.
+8. **Выкат** — полный реиндекс: админка → «Сводка» → «Поиск» → «Переиндексировать».
+
