@@ -185,11 +185,6 @@
           <p class="sim-hint">{{ i18n.t('simulation.edit.hint') }}</p>
         }
       </section>
-
-      <button type="button" class="sim-btn sim-btn-optimize w-100" id="sim-optimize"
-              [disabled]="busy() || runResult() == null" (click)="optimizeLayout()">
-        <span class="sim-btn-icon">⚡</span>{{ i18n.t('simulation.action.optimize') }}
-      </button>
     </aside>
 
     <!-- ── Сцена ── -->
@@ -204,6 +199,10 @@
         <span class="sim-stage-hint">
           {{ viewMode() === '3d' ? i18n.t('simulation.view.hint3d') : i18n.t('simulation.view.hint2d') }}
         </span>
+        <button type="button" class="sim-btn sim-btn-optimize sim-stage-optimize" id="sim-optimize"
+                [disabled]="busy() || runResult() == null" (click)="optimizeLayout()">
+          <span class="sim-btn-icon">⚡</span>{{ i18n.t('simulation.action.optimize') }}
+        </button>
       </div>
 
       @if (mode() === 'compare' && optimizeResult() != null) {
@@ -294,7 +293,7 @@
                   @if (mode() === 'compare') {
                     <div class="sim-card-compare">
                       <span class="sim-card-old">{{ format(m.before.averageDistanceMeters) }}</span>
-                      <span class="sim-card-arrow">→</span>
+                      <span class="sim-card-arrow" [class.sim-card-arrow-flat]="cardArrow(m.before.averageDistanceMeters, m.after.averageDistanceMeters) === '='">{{ cardArrow(m.before.averageDistanceMeters, m.after.averageDistanceMeters) }}</span>
                       <span class="sim-card-value">{{ format(m.after.averageDistanceMeters) }}</span>
                     </div>
                   } @else {
@@ -308,7 +307,7 @@
                   @if (mode() === 'compare') {
                     <div class="sim-card-compare">
                       <span class="sim-card-old">{{ format(m.before.congestionDelayPercent) }}%</span>
-                      <span class="sim-card-arrow">→</span>
+                      <span class="sim-card-arrow" [class.sim-card-arrow-flat]="cardArrow(m.before.congestionDelayPercent, m.after.congestionDelayPercent) === '='">{{ cardArrow(m.before.congestionDelayPercent, m.after.congestionDelayPercent) }}</span>
                       <span class="sim-card-value">{{ format(m.after.congestionDelayPercent) }}%</span>
                     </div>
                   } @else {
@@ -321,7 +320,7 @@
                   @if (mode() === 'compare') {
                     <div class="sim-card-compare">
                       <span class="sim-card-old">{{ format(m.before.ordersPerPickerHour) }}</span>
-                      <span class="sim-card-arrow">→</span>
+                      <span class="sim-card-arrow" [class.sim-card-arrow-flat]="cardArrow(m.before.ordersPerPickerHour, m.after.ordersPerPickerHour) === '='">{{ cardArrow(m.before.ordersPerPickerHour, m.after.ordersPerPickerHour) }}</span>
                       <span class="sim-card-value">{{ format(m.after.ordersPerPickerHour) }}</span>
                     </div>
                   } @else {
@@ -350,7 +349,7 @@
                     <span class="sim-effect-val">
                       {{ format(eff.walkSecondsBefore) }} {{ i18n.t('simulation.unit.seconds') }}
                       → {{ format(eff.walkSecondsAfter) }} {{ i18n.t('simulation.unit.seconds') }}
-                      (−{{ format(eff.walkSecondsSaved) }})
+                      (−{{ format(eff.walkSecondsSaved) }} {{ i18n.t('simulation.unit.seconds') }})
                     </span>
                   </div>
                   <div class="sim-effect-row">

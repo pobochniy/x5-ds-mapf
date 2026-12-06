@@ -27,6 +27,6 @@ describe('App', () => {
     const element = fixture.nativeElement as HTMLElement;
     expect(element.querySelector('shared-nav-menu')).not.toBeNull();
     expect(element.querySelector('top-nav')).not.toBeNull();
-    expect(element.querySelector('.sidebar-header')?.textContent).toContain('X5DsMapf');
+    expect(element.querySelector('.sidebar-header')?.textContent).toContain('Цифровой двойник даркстора');
   });
 });

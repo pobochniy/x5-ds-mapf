@@ -604,6 +604,12 @@ export class SimulationComponent implements OnInit, OnDestroy {
     return this.format(Math.abs(improvement));
   }
 
+  /** Стрелка «до → после»: когда значения не изменились (21 → 21), нейтральное «=»
+   *  вместо зелёной стрелки — зелёная стрелка там, где ничего не поменялось, сбивает с толку */
+  protected cardArrow(before: number, after: number): string {
+    return this.format(before) === this.format(after) ? '=' : '→';
+  }
+
   /** Описание выбранного пресета — жюри должно понимать, что за зал перед ним */
   protected readonly presetDescription = computed(() => {
     const preset = this.presets().find(x => x.id === this.presetId());
@@ -626,6 +632,16 @@ export class SimulationComponent implements OnInit, OnDestroy {
   /** SKU, переехавшие между фазами — подсветка в планограмме и пометка в товарах */
   protected readonly movedSkuIds = computed<ReadonlySet<string>>(
     () => new Set(this.productRows().filter(r => r.moved).map(r => r.skuId))
+  );
+
+  /**
+   * Топ-10 самых популярных из переехавших — кольца в «После» рисуем только у них.
+   * Все 141 переезд подсвечивать — шум вместо истории (фидбек жюри): цепляем взгляд
+   * за ходовые товары, которые переехали ближе к упаковке
+   */
+  protected readonly highlightedMovedSkuIds = computed<ReadonlySet<string>>(
+    // productRows отсортированы по популярности по убыванию — берём топ-10 среди переехавших
+    () => new Set(this.productRows().filter(r => r.moved).slice(0, 10).map(r => r.skuId))
   );
 
   /** Номера заказов текущей фазы — для селекта маршрутов */
@@ -933,7 +949,8 @@ export class SimulationComponent implements OnInit, OnDestroy {
   private drawMovedSkus(ctx: CanvasRenderingContext2D, view: SceneData, cell: number): void {
     if (this.mode() !== 'compare' || this.phase() !== 'after') return;
 
-    const moved = this.movedSkuIds();
+    // кольца только у топ-10 ходовых переехавших — все 141 были бы шумом, а не историей
+    const moved = this.highlightedMovedSkuIds();
     if (moved.size === 0) return;
 
     ctx.strokeStyle = '#f59e0b';

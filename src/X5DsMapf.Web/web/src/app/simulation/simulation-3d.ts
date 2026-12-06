@@ -43,6 +43,13 @@ export class DarkstoreScene3D {
   private readonly scene = new THREE.Scene();
   private readonly camera: THREE.PerspectiveCamera;
   private readonly controls: OrbitControls;
+  /**
+   * Гейт колеса: зум ONLY при зажатом Ctrl. Обычное колесо прокручивает страницу —
+   * жюри листает вниз к кнопке «Оптимизировать», а зал не улетает вдаль (фидбек прогона)
+   */
+  private readonly gateWheelZoom = (e: WheelEvent): void => {
+    this.controls.enableZoom = e.ctrlKey;
+  };
   private readonly observer: ResizeObserver;
 
   private readonly content = new THREE.Group();
@@ -83,6 +90,9 @@ export class DarkstoreScene3D {
     this.controls.maxDistance = 200;
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.enabled = false;
+    // capture-фаза срабатывает раньше wheel-листенера OrbitControls: без Ctrl зум выключен,
+    // и OrbitControls не preventDefault-ит — страница прокручивается нормально
+    this.renderer.domElement.addEventListener('wheel', this.gateWheelZoom, { capture: true, passive: true });
 
     this.addLights();
 
@@ -452,6 +462,7 @@ export class DarkstoreScene3D {
     this.disposed = true;
     this.stop();
     this.observer.disconnect();
+    this.renderer.domElement.removeEventListener('wheel', this.gateWheelZoom, { capture: true });
     this.clearContent();
     this.controls.dispose();
     this.renderer.dispose();

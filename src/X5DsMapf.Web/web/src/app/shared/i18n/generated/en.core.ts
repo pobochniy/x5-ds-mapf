@@ -11,7 +11,7 @@ export default {
   "core.action.retry": "Retry",
   "core.action.save": "Save",
   "core.action.yes": "Yes",
-  "core.app.title": "X5DsMapf",
+  "core.app.title": "Darkstore Digital Twin",
   "core.empty.loading": "Loading…",
   "core.empty.nothingFound": "Nothing found",
   "core.error.malformedJson": "Could not read the request",

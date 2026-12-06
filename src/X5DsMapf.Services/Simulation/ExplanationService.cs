@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,21 @@ public class ExplanationService(
         "Не более 4–5 предложений.";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    /// Дробный разделитель — запятая: абзац по-русски, «69,1» рядом с «0.5» смотрелось бы неаккуратно
+    private static readonly CultureInfo Ru = CultureInfo.GetCultureInfo("ru-RU");
+
+    private static string Fmt(double value, string format) => value.ToString(format, Ru);
+
+    /// Русская плюрализация для «товар»: 141 → товар, 142 → товара, 145 → товаров
+    private static string SkuPlural(int n)
+    {
+        var mod10 = n % 10;
+        var mod100 = n % 100;
+        if (mod10 == 1 && mod100 != 11) return "товар";
+        if (mod10 is >= 2 and <= 4 && (mod100 < 12 || mod100 > 14)) return "товара";
+        return "товаров";
+    }
 
     /// <summary>Абзац-объяснение: LLM при заданном токене, иначе шаблон из тех же чисел</summary>
     public async Task<string> Generate(ExplainRequestDto request, CancellationToken ct = default)
@@ -121,7 +137,7 @@ public class ExplanationService(
 
         var parts = new List<string>
         {
-            $"Оптимизация переставила {s.MovedSkus} товаров и сократила пробег на {improvement}% " +
+            $"Оптимизация переставила {s.MovedSkus} {SkuPlural(s.MovedSkus)} и сократила пробег на {improvement}% " +
             $"— с {before.AverageDistanceMeters:0} до {after.AverageDistanceMeters:0} метров на заказ."
         };
 
@@ -140,8 +156,8 @@ public class ExplanationService(
             parts.Add($"Частые пары товаров легли в соседние слоты: {s.CoPairsAdjacentAfter} против {s.CoPairsAdjacentBefore}.");
         }
 
-        parts.Add($"Заторы: {before.CongestionDelayPercent:0.##}% → {after.CongestionDelayPercent:0.##}% времени пикеров.");
-        parts.Add($"За смену собрано {after.CompletedOrders} заказов, пропускная способность — {after.OrdersPerPickerHour:0.0} в час на пикера.");
+        parts.Add($"Заторы: {Fmt(before.CongestionDelayPercent, "0.##")}% → {Fmt(after.CongestionDelayPercent, "0.##")}% времени пикеров.");
+        parts.Add($"За смену собрано {after.CompletedOrders} заказов, пропускная способность — {Fmt(after.OrdersPerPickerHour, "0.0")} в час на пикера.");
 
         return string.Join(' ', parts);
     }

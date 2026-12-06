@@ -11,7 +11,7 @@ export default {
   "core.action.retry": "Повторить",
   "core.action.save": "Сохранить",
   "core.action.yes": "Да",
-  "core.app.title": "X5DsMapf",
+  "core.app.title": "Цифровой двойник даркстора",
   "core.empty.loading": "Загрузка…",
   "core.empty.nothingFound": "Ничего не нашлось",
   "core.error.malformedJson": "Не удалось прочитать запрос",

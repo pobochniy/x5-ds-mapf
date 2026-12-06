@@ -84,6 +84,7 @@
 .sim-btn-ghost:hover { color: var(--sim-ink); border-color: var(--sim-dim); }
 .sim-btn-optimize { padding: 0.85rem 1rem; font-size: 1rem; color: #04291a; background: linear-gradient(180deg, #6ee7b7, var(--sim-good)); box-shadow: 0 8px 26px rgba(52, 211, 153, 0.32); }
 .sim-btn-optimize:hover:not(:disabled) { box-shadow: 0 10px 32px rgba(52, 211, 153, 0.5); }
+.sim-btn-optimize:disabled { opacity: 0.5; cursor: not-allowed; box-shadow: none; }
 .sim-btn-icon { font-size: 1.05em; line-height: 1; }
 .sim-rail-actions { margin-top: 0.4rem; }
 .sim-dirty-hint { margin: 0.45rem 0 0; font-size: 0.74rem; line-height: 1.35; color: var(--sim-warn, #fbbf24); }
@@ -96,7 +97,8 @@
 .sim-view-toggle { display: flex; gap: 0.25rem; padding: 0.25rem; border-radius: 11px; background: rgba(2, 6, 16, 0.6); border: 1px solid var(--sim-line); }
 .sim-view-toggle button { padding: 0.35rem 0.85rem; font-size: 0.82rem; font-weight: 700; color: var(--sim-dim); border: 0; border-radius: 8px; background: transparent; cursor: pointer; transition: background 0.15s, color 0.15s; }
 .sim-view-toggle button.on { color: #062a33; background: var(--sim-accent); }
-.sim-stage-hint { font-size: 0.76rem; color: var(--sim-dim); }
+.sim-stage-hint { flex: 1; min-width: 0; font-size: 0.76rem; color: var(--sim-dim); }
+.sim-stage-optimize { flex-shrink: 0; }
 .sim-3d-host { position: absolute; inset: 0; width: 100%; height: 100%; }
 .sim-3d-host canvas { display: block; }
 .sim-hidden { display: none; }
@@ -144,6 +146,7 @@ input[type='range']::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 .sim-card-compare { display: flex; gap: 0.5rem; align-items: baseline; }
 .sim-card-old { font-size: 1.05rem; font-weight: 600; color: var(--sim-dim); text-decoration: line-through; text-decoration-color: rgba(148, 163, 184, 0.5); }
 .sim-card-arrow { color: var(--sim-good); font-weight: 700; }
+.sim-card-arrow-flat { color: var(--sim-dim); }
 .sim-card-compare .sim-card-value { font-size: 1.5rem; color: var(--sim-good); }
 .sim-card-hero .sim-card-compare .sim-card-old { font-size: 1.3rem; }
 .sim-empty { padding: 1.5rem; font-size: 0.9rem; text-align: center; color: var(--sim-dim); border: 1px dashed var(--sim-line); border-radius: var(--sim-r); }
