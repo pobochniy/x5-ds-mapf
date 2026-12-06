@@ -157,6 +157,6 @@
     "randomSeed": "Random seed"
   },
   "explain": {
-    "title": "AI explanation of the result"
+    "title": "Result explanation"
   }
 }

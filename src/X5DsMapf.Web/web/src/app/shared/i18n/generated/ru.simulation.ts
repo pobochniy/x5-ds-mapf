@@ -47,7 +47,7 @@ export default {
   "simulation.error.run": "Не удалось прогнать смену",
   "simulation.error.tooLong": "Симуляция не завершилась за отведённое время",
   "simulation.error.unknownPreset": "Неизвестный пресет топологии",
-  "simulation.explain.title": "ИИ-объяснение результата",
+  "simulation.explain.title": "Объяснение результата",
   "simulation.export.moves": "Перестановки CSV",
   "simulation.export.planogram": "Планограмма CSV",
   "simulation.export.routes": "Маршруты CSV",
