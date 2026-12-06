@@ -114,6 +114,10 @@ export class SimulationComponent implements OnInit, OnDestroy {
   readonly showTrails = signal(true);
   readonly editMode = signal(false);
   readonly editTool = signal<EditTool>('shelf');
+  /** Ширина горки-стеллажа в клетках (высота всегда 2) — размер ставим целью, а не по 1 клетке */
+  readonly editShelfWidth = signal(8);
+  /** Клетка под курсором для призрака-превью; не сигнал — перерисовка императивная (draw на смену клетки) */
+  private hoverCell: { x: number; y: number } | null = null;
 
   /** Топология, отредактированная конструктором; null — как приш с сервера */
   private editedTopology: TopologyModel | null = null;
@@ -682,9 +686,57 @@ export class SimulationComponent implements OnInit, OnDestroy {
     }
   }
 
+  // ── Позиционирование тултипов-подсказок ──
+
+  private lastHelp: HTMLElement | null = null;
+
+  /**
+   * Делегирование с .sim-page (mouseover/focusin): при наведении или фокусе на «?»
+   * ставим тултипу координаты с зажимом внутри панели. Без этого 240px тултип в
+   * 280px-рейле по центру вылезал за край и прятался за сайдбаром (жалоба пользователя)
+   */
+  protected onHelpOver(event: Event): void {
+    const help = (event.target as HTMLElement | null)?.closest?.('.sim-help') as HTMLElement | null ?? null;
+    if (help === this.lastHelp) return;
+    this.lastHelp = help;
+    if (help != null) this.positionTip(help);
+  }
+
+  private positionTip(help: HTMLElement): void {
+    const tip = help.querySelector<HTMLElement>('.sim-help-tip');
+    if (tip == null) return;
+
+    const hr = help.getBoundingClientRect();
+    const tw = tip.offsetWidth || 240;
+    const th = tip.offsetHeight || 120;
+    const gap = 8;
+    const pad = 8;
+
+    // по умолчанию — под кнопкой, по центру по горизонтали
+    let left = hr.left + hr.width / 2 - tw / 2;
+    let top = hr.bottom + gap;
+
+    // зажим внутри панели (если панель уже тултипа — по левому краю панели)
+    const b = help.closest<HTMLElement>('.sim-panel')?.getBoundingClientRect();
+    const boundsW = b?.width ?? window.innerWidth;
+    const boundsLeft = b?.left ?? 0;
+    left = tw + pad * 2 > boundsW
+      ? boundsLeft + pad
+      : Math.max(boundsLeft + pad, Math.min(left, (b?.right ?? window.innerWidth) - tw - pad));
+
+    // под кнопкой нет места (кнопка у нижнего края) — показываем сверху
+    if (top + th > window.innerHeight - pad) top = hr.top - th - gap;
+    top = Math.max(pad, top);
+
+    // position:absolute считается от .sim-help → переводим вьюпортные координаты к нему
+    tip.style.left = `${Math.round(left - hr.left)}px`;
+    tip.style.top = `${Math.round(top - hr.top)}px`;
+  }
+
   // ── Конструктор топологии ──
 
-  /** Клик по сцене в режиме конструктора: стеллаж — поставить/убрать, упаковка — перенести */
+  /** Клик по сцене в режиме конструктора: стеллаж — поставить горку выбранного размера / убрать,
+   *  упаковка — добавить станцию (клик на пустое) / убрать (клик на существующую) */
   protected onSceneClick(event: MouseEvent): void {
     if (!this.editMode()) return;
 
@@ -701,37 +753,35 @@ export class SimulationComponent implements OnInit, OnDestroy {
     if (topology == null) return;
 
     if (this.editTool() === 'packing') {
-      if (this.isWalkable(topology, x, y) && topology.packingCells.length > 0) {
-        topology.packingCells[0] = { x, y };
-        this.topologyDirty.set(true);
-        this.draw();
-      }
-
+      // станций может быть несколько: клик на пустую клетку — добавить, на существующую — убрать
+      if (!this.isWalkable(topology, x, y)) return;
+      const idx = topology.packingCells.findIndex(p => p.x === x && p.y === y);
+      if (idx >= 0) topology.packingCells.splice(idx, 1);
+      else topology.packingCells.push({ x, y });
+      this.topologyDirty.set(true);
+      this.draw();
       return;
     }
 
-    const firstPacking = topology.packingCells[0];
-    if (firstPacking != null && x === firstPacking.x && y === firstPacking.y) return;
-
+    // стеллаж-горка: клик по существующей — убрать, на свободном месте — поставить выбранного размера
     const shelfIndex = topology.shelves.findIndex(
       s => x >= s.x && x < s.x + s.widthCells && y >= s.y && y < s.y + s.heightCells
     );
-
     if (shelfIndex >= 0) {
       topology.shelves.splice(shelfIndex, 1);
-    } else if (this.canPlaceShelf(topology, x, y)) {
+    } else {
+      const w = this.editShelfWidth();
+      if (!this.canPlaceShelf(topology, x, y, w, 2)) return;
       topology.shelves.push({
         id: Math.max(0, ...topology.shelves.map(s => s.id)) + 1,
         x,
         y,
-        widthCells: 2,
+        widthCells: w,
         heightCells: 2,
         zone: 0,
         levels: 2,
         slots: []
       });
-    } else {
-      return;
     }
 
     this.topologyDirty.set(true);
@@ -757,15 +807,41 @@ export class SimulationComponent implements OnInit, OnDestroy {
     );
   }
 
-  /** Стеллаж 2×2 встаёт только целиком на свободную клетку */
-  private canPlaceShelf(topology: TopologyModel, x: number, y: number): boolean {
-    for (let dx = 0; dx < 2; dx++) {
-      for (let dy = 0; dy < 2; dy++) {
+  /** Горка шириной w × высотой h встаёт только целиком на свободные проходимые клетки */
+  private canPlaceShelf(topology: TopologyModel, x: number, y: number, w: number, h: number): boolean {
+    for (let dx = 0; dx < w; dx++) {
+      for (let dy = 0; dy < h; dy++) {
         if (!this.isWalkable(topology, x + dx, y + dy)) return false;
       }
     }
 
     return true;
+  }
+
+  /** Наведение на сцену в конструкторе: клетка под курсором для призрака-превью.
+   *  Перерисовываем только при смене клетки, а не на каждый mousemove */
+  protected onSceneMove(event: MouseEvent): void {
+    if (!this.editMode() || this.viewMode() !== '2d') return;
+
+    const canvas = this.canvas()?.nativeElement;
+    const scene = this.scene();
+    if (canvas == null || scene == null) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const cell = rect.width / scene.topology.width;
+    const x = Math.floor((event.clientX - rect.left) / cell);
+    const y = Math.floor((event.clientY - rect.top) / cell);
+    if (this.hoverCell?.x === x && this.hoverCell?.y === y) return;
+
+    this.hoverCell = { x, y };
+    this.draw();
+  }
+
+  protected onSceneLeave(): void {
+    if (this.hoverCell != null) {
+      this.hoverCell = null;
+      this.draw();
+    }
   }
 
   // ── Отрисовка ──
@@ -813,9 +889,40 @@ export class SimulationComponent implements OnInit, OnDestroy {
     this.drawShelves(ctx, view, cell);
     if (!editing) this.drawMovedSkus(ctx, view, cell);
     this.drawPacking(ctx, view, cell);
+    if (editing) this.drawEditPreview(ctx, view, cell);
     this.drawDoors(ctx, view, cell);
     if (this.showTrails()) this.drawTrails(ctx, view, cell);
     this.drawPickers(ctx, view, cell);
+  }
+
+  /**
+   * Призрак-превью в конструкторе: показываем, что встанет под курсор ДО клика —
+   * горка (зелёная встанет / красная нет) или станция упаковки. Без превью расстановка
+   * ощущалась «кривой»: не видно, куда встанет стеллаж до клика
+   */
+  private drawEditPreview(ctx: CanvasRenderingContext2D, view: SceneData, cell: number): void {
+    const hc = this.hoverCell;
+    if (hc == null) return;
+
+    if (this.editTool() === 'packing') {
+      const occupied = view.topology.packingCells.some(p => p.x === hc.x && p.y === hc.y);
+      ctx.fillStyle = occupied ? 'rgba(248, 113, 113, 0.5)' : 'rgba(52, 211, 153, 0.55)';
+      ctx.beginPath();
+      ctx.arc((hc.x + 0.5) * cell, (hc.y + 0.5) * cell, cell * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    const w = this.editShelfWidth();
+    const h = 2;
+    const ok = this.canPlaceShelf(view.topology, hc.x, hc.y, w, h);
+    const fill = ok ? 'rgba(52, 211, 153, 0.38)' : 'rgba(248, 113, 113, 0.38)';
+    const stroke = ok ? 'rgba(52, 211, 153, 0.95)' : 'rgba(248, 113, 113, 0.95)';
+    ctx.fillStyle = fill;
+    ctx.fillRect(hc.x * cell, hc.y * cell, w * cell, h * cell);
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(hc.x * cell + 1, hc.y * cell + 1, w * cell - 2, h * cell - 2);
   }
 
   /**

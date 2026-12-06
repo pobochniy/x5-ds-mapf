@@ -180,7 +180,7 @@ describe('SimulationComponent', () => {
     edit.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
-    expect(el.textContent).toContain('Клик по сцене');
+    expect(el.textContent).toContain('Выбери инструмент');
     expect(el.querySelector('#sim-edit-reset')).toBeNull();
   });
 

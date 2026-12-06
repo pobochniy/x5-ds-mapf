@@ -52,7 +52,7 @@
 
 /* панели и поля */
 .sim-panel { margin-bottom: 0.9rem; padding: 1rem; border: 1px solid var(--sim-line); border-radius: var(--sim-r); background: var(--sim-panel); backdrop-filter: blur(8px); }
-.sim-panel-title { margin: 0 0 0.8rem; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sim-dim); }
+.sim-panel-title { margin: 0 0 0.8rem; font-size: 0.95rem; font-weight: 700; letter-spacing: 0.01em; text-transform: none; color: var(--sim-ink); }
 .sim-field { display: block; margin-bottom: 0.75rem; }
 .sim-field-row { display: flex; gap: 0.6rem; }
 .sim-field-row .sim-field { flex: 1; }
@@ -218,17 +218,16 @@ input[type='range']::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
   cursor: help; transition: color 0.15s, border-color 0.15s;
 }
 .sim-help-btn:hover, .sim-help-btn:focus { color: var(--sim-accent); border-color: var(--sim-accent); outline: none; }
+/* Координаты тултипа ставит JS (positionTip): по центру над/под кнопкой, но с зажимом
+   внутри панели — иначе 240px тултип в 280px-рейле вылезает за край и прячется за сайдбар.
+   left/top ниже — запасной фолбэк (под кнопкой), JS их переопределяет на наведении */
 .sim-help-tip {
-  display: none; position: absolute; bottom: calc(100% + 9px); left: 50%; transform: translateX(-50%);
-  z-index: 60; width: max-content; max-width: 250px; padding: 0.55rem 0.7rem;
+  display: none; position: absolute; left: 0; top: calc(100% + 8px);
+  z-index: 60; width: max-content; max-width: 240px; padding: 0.55rem 0.7rem;
   font-size: 0.76rem; font-weight: 400; line-height: 1.45; text-align: left; white-space: normal;
   color: var(--sim-ink); background: #131c2e;
   border: 1px solid var(--sim-line); border-radius: 10px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
-}
-.sim-help-tip::after {
-  content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
-  border: 6px solid transparent; border-top-color: #131c2e;
 }
 .sim-help:hover .sim-help-tip,
 .sim-help:focus-within .sim-help-tip { display: block; }

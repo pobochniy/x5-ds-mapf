@@ -1,4 +1,4 @@
-<div class="sim-page" id="simulation">
+<div class="sim-page" id="simulation" (mouseover)="onHelpOver($event)" (focusin)="onHelpOver($event)">
   <!-- ── Hero: что это и зачем ── -->
   <header class="sim-hero">
     <div class="sim-hero-text">
@@ -166,6 +166,17 @@
                       (click)="editTool.set('packing')">{{ i18n.t('simulation.edit.tool.packing') }}</button>
             </div>
           </div>
+          @if (editTool() === 'shelf') {
+            <div class="sim-field">
+              <span class="sim-field-label">{{ i18n.t('simulation.edit.shelfSize') }}</span>
+              <div class="sim-segment">
+                @for (w of [4, 6, 8, 10]; track w) {
+                  <button type="button" class="sim-seg" [class.on]="editShelfWidth() === w"
+                          (click)="editShelfWidth.set(w)">{{ w }}×2</button>
+                }
+              </div>
+            </div>
+          }
           @if (topologyDirty()) {
             <button type="button" class="sim-btn sim-btn-ghost w-100" id="sim-edit-reset" (click)="resetTopology()">
               {{ i18n.t('simulation.edit.reset') }}
@@ -214,7 +225,8 @@
              [class.sim-hidden]="viewMode() !== '3d' || threeState() === 'failed'"></div>
         <canvas #scene id="sim-scene" class="sim-canvas"
                 [class.sim-hidden]="viewMode() === '3d' && threeState() !== 'failed'"
-                (click)="onSceneClick($event)"></canvas>
+                (click)="onSceneClick($event)" (mousemove)="onSceneMove($event)"
+                (mouseleave)="onSceneLeave()"></canvas>
         @if (busy() || threeState() === 'loading') {
           <div class="sim-loading" id="sim-loading">
             <div class="sim-spinner"></div>

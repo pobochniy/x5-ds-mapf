@@ -28,7 +28,7 @@ describe('HomeComponent (promo landing)', () => {
 
   it('should present the darkstore value proposition to a guest', () => {
     expect(el.querySelector('.promo-title')?.textContent).toContain('Цифровой двойник даркстора');
-    expect(el.textContent).toContain('Смоделируй смену');
+    expect(el.textContent).toContain('пробег сборщиков');
   });
 
   // Гипотеза H1: жюри за 5 секунд доходит до симулятора, а не упирается в форму регистрации

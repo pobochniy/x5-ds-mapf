@@ -59,8 +59,9 @@
       "shelf": "Shelf",
       "packing": "Packing"
     },
-    "hint": "Click the scene to place or remove a 2×2 shelf, or move the packing station. \"Run shift\" recomputes the scene with your layout",
-    "reset": "Reset edits"
+    "hint": "Pick a tool and click the scene: \"Shelf\" places a gondola of the chosen size (a ghost previews it before you click), \"Packing\" adds/removes stations (as many as you need). \"Run shift\" recomputes the scene with your layout",
+    "reset": "Reset edits",
+    "shelfSize": "Gondola width"
   },
   "status": {
     "busy": "Computing the shift…",
@@ -152,7 +153,7 @@
     "orders": "Orders in the shift. Not hardcoded: generated randomly from the seed (same seed — same stream, so Before/After stay fair). The count is a scenario parameter; rush hour concentrates ~40% of the flow mid-shift. Average ticket is not modelled. More orders — higher store load and congestion.",
     "orderType": "Express — small baskets (5–12 items, 15–30 min delivery). Stockup — large orders (20–45 items, up to 27 kg). Mix — both. Auto — share by preset.",
     "rush": "Rush hour: order flow three times denser — stress test at peak. Affects congestion and travel; turn on to see degradation without optimization.",
-    "seed": "Generator seed: same seed — same order stream. Needed for fair Before/After comparison (both phases on one stream). Change it or press 🎲 for a different stream.",
+    "seed": "Seed — the number that generates the order stream: the same seed always gives the same set of orders. It makes the Before/After comparison fair — both phases run on identical orders, only the layout changes. Change the number or press 🎲 for a different order stream.",
     "shift": "The shift runs until all orders are picked; simulation time is accelerated. Limit — 6 simulated hours. A real darkstore shift is 8–12 hours.",
     "randomSeed": "Random seed"
   },
