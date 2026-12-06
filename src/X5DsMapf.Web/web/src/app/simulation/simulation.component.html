@@ -352,7 +352,9 @@
                     <ul class="sim-effect-reasons">
                       <li>{{ i18n.t('simulation.effect.heroes', { before: format(sum.heroDistBefore), after: format(sum.heroDistAfter) }) }}</li>
                       <li>{{ i18n.t('simulation.effect.heavy', { before: format(sum.heavyDistBefore), after: format(sum.heavyDistAfter) }) }}</li>
-                      <li>{{ i18n.t('simulation.effect.copairs', { before: sum.coPairsAdjacentBefore, after: sum.coPairsAdjacentAfter }) }}</li>
+                      @if (sum.coPairsAdjacentAfter > sum.coPairsAdjacentBefore) {
+                        <li>{{ i18n.t('simulation.effect.copairs', { before: sum.coPairsAdjacentBefore, after: sum.coPairsAdjacentAfter }) }}</li>
+                      }
                       <li>{{ i18n.t('simulation.effect.moved', { count: sum.movedSkus }) }}</li>
                     </ul>
                   }

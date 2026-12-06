@@ -18,7 +18,7 @@ export default {
   "home.hero.cta": "Run the simulator",
   "home.hero.ctaSecondary": "How it works",
   "home.hero.eyebrow": "X5 Hackathon · Vibe Coding for Good",
-  "home.hero.subtitle": "Simulate a shift, rearrange the products on the shelves — and watch picker travel shrink and order picking speed up. In live numbers, before you touch the real store.",
+  "home.hero.subtitle": "Rearrange the products on the shelves — and watch picker travel shrink. In live numbers, before you touch the real store.",
   "home.hero.title": "Darkstore Digital Twin",
   "home.problem.body": "Where a product sits decides how far a picker walks per shift. The simulator builds the store, runs shifts with a real order flow and counts: travel, congestion, orders per hour. The layout optimiser suggests where to place products itself — and shows the Before / After effect on live numbers.",
   "home.problem.lead": "A darkstore is a delivery-only store. Pickers assemble orders across the floor, and most of their shift is walking to the shelves.",

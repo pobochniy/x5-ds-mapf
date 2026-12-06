@@ -2,7 +2,7 @@
   "hero": {
     "eyebrow": "X5 Hackathon · Vibe Coding for Good",
     "title": "Darkstore Digital Twin",
-    "subtitle": "Simulate a shift, rearrange the products on the shelves — and watch picker travel shrink and order picking speed up. In live numbers, before you touch the real store.",
+    "subtitle": "Rearrange the products on the shelves — and watch picker travel shrink. In live numbers, before you touch the real store.",
     "cta": "Run the simulator",
     "ctaSecondary": "How it works"
   },
@@ -18,16 +18,37 @@
   },
   "features": {
     "title": "What's inside",
-    "hall": { "name": "Live 2D and 3D store", "text": "Rotate the store and watch pickers move in real time" },
-    "congestion": { "name": "Honest congestion", "text": "Pickers collide in narrow aisles — just like in a real darkstore" },
-    "optimize": { "name": "Layout optimisation", "text": "The algorithm lowers travel itself and hints what to move" },
-    "metrics": { "name": "Before / After metrics", "text": "Travel, congestion, orders per hour — in numbers, not words" }
+    "hall": {
+      "name": "Live 2D and 3D store",
+      "text": "Rotate the store and watch pickers move in real time"
+    },
+    "congestion": {
+      "name": "Honest congestion",
+      "text": "Pickers collide in narrow aisles — just like in a real darkstore"
+    },
+    "optimize": {
+      "name": "Layout optimisation",
+      "text": "The algorithm lowers travel itself and hints what to move"
+    },
+    "metrics": {
+      "name": "Before / After metrics",
+      "text": "Travel, congestion, orders per hour — in numbers, not words"
+    }
   },
   "steps": {
     "title": "How it works",
-    "s1": { "name": "Pick a store", "text": "Neighbourhood express or large hub — or build your own in the constructor" },
-    "s2": { "name": "Run a shift", "text": "Watch pickers assemble orders and where congestion builds up" },
-    "s3": { "name": "Optimise the layout", "text": "One click — and compare Before and After on real numbers" }
+    "s1": {
+      "name": "Pick a store",
+      "text": "Neighbourhood express or large hub — or build your own in the constructor"
+    },
+    "s2": {
+      "name": "Run a shift",
+      "text": "Watch pickers assemble orders and where congestion builds up"
+    },
+    "s3": {
+      "name": "Optimise the layout",
+      "text": "One click — and compare Before and After on real numbers"
+    }
   },
   "footer": {
     "cta": "Open the simulator",

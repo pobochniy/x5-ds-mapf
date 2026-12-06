@@ -115,8 +115,8 @@
   "effect": {
     "title": "How the result is achieved",
     "walk": "Picker walk per order",
-    "throughput": "Throughput",
-    "ordersPerHour": "orders/hour per picker",
+    "throughput": "Picker capacity (potential)",
+    "ordersPerHour": "headroom for extra orders as flow grows",
     "heroes": "Hits: average distance to packing {before} m → {after} m",
     "heavy": "Heavy items: {before} m → {after} m from packing",
     "copairs": "Frequent pairs in adjacent slots: {before} → {after}",
