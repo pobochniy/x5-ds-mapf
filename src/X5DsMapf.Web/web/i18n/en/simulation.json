@@ -155,5 +155,8 @@
     "seed": "Generator seed: same seed — same order stream. Needed for fair Before/After comparison (both phases on one stream). Change it or press 🎲 for a different stream.",
     "shift": "The shift runs until all orders are picked; simulation time is accelerated. Limit — 6 simulated hours. A real darkstore shift is 8–12 hours.",
     "randomSeed": "Random seed"
+  },
+  "explain": {
+    "title": "AI explanation of the result"
   }
 }

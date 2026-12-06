@@ -238,3 +238,27 @@ input[type='range']::-moz-range-thumb { width: 15px; height: 15px; border: 0; bo
 .sim-seed-row { display: flex; gap: 0.4rem; align-items: stretch; }
 .sim-seed-row .sim-input { flex: 1; min-width: 0; }
 .sim-seed-dice { flex: none; padding: 0.35rem 0.6rem; font-size: 1rem; line-height: 1; }
+
+/* ── ИИ-объяснение результата оптимизации (фича витрины, product/hypotheses H8) ── */
+
+.sim-ai-explain {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(139, 92, 246, 0.1));
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 12px;
+}
+.sim-ai-explain-label {
+  margin-bottom: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sim-accent, #818cf8);
+}
+.sim-ai-explain-text {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--sim-ink, #e2e8f0);
+}

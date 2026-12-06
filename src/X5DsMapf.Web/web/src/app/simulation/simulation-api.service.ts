@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { BaseApiService } from '../shared/api/base-api.service';
 import {
+  ExplainRequestModel, ExplainResponseModel,
   SimulationOptimizeResponseModel, SimulationPresetModel, SimulationRunRequestModel,
   SimulationRunResponseModel, SkuModel
 } from './simulation.models';
@@ -35,5 +36,14 @@ export class SimulationApiService extends BaseApiService {
   /** Ре-слоттинг планограммы: «До/После» на одном потоке заказов */
   optimize(request: SimulationRunRequestModel): Promise<SimulationOptimizeResponseModel> {
     return this.post<SimulationOptimizeResponseModel>('Optimize', request);
+  }
+
+  /**
+   * ИИ-объяснение результата «До/После» одним абзацем (фича витрины, product/hypotheses H8):
+   * LLM, если на сервере задан токен в локальном секрете, иначе честный шаблон из тех же чисел.
+   * Дёшево и stateless — сервер не пересчитывает смену, а переводит готовые числа в текст
+   */
+  explain(request: ExplainRequestModel): Promise<ExplainResponseModel> {
+    return this.post<ExplainResponseModel>('Explain', request);
   }
 }

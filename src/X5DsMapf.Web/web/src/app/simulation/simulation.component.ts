@@ -100,6 +100,10 @@ export class SimulationComponent implements OnInit, OnDestroy {
   readonly runResult = signal<SimulationRunResponseModel | null>(null);
   readonly optimizeResult = signal<SimulationOptimizeResponseModel | null>(null);
 
+  /** ИИ-объяснение результата оптимизации — абзац живым языком; грузится отдельным
+   *  запросом после Optimize, витрину «До/После» не блокирует (product/hypotheses H8) */
+  readonly explanation = signal<string | null>(null);
+
   /** 'run' — обычная смена; 'compare' — сравнение «До/После» после оптимизации */
   readonly mode = signal<'run' | 'compare'>('run');
 
@@ -460,10 +464,32 @@ export class SimulationComponent implements OnInit, OnDestroy {
       this.frame.set(0);
       this.playing.set(true);
       this.startAnimation();
+      // ИИ-абзац «что переставили и почему пробег упал» — отдельным запросом, витрину не ждём
+      void this.loadExplanation(result);
     } catch (error) {
       this.alerts.push('danger', serverErrorMessage(error, this.i18n, this.i18n.t('simulation.error.run')));
     } finally {
       this.busy.set(false);
+    }
+  }
+
+  /**
+   * ИИ-объяснение результата: шлём на сервер те же числа, что вернул Optimize (он не
+   * пересчитывает смену, а переводит их в абзац). Ошибка/сеть не роняют витрину —
+   * объяснение украшение, без него «До/После» и так работает
+   */
+  private async loadExplanation(result: SimulationOptimizeResponseModel): Promise<void> {
+    this.explanation.set(null);
+    try {
+      const resp = await this.api.explain({
+        before: result.before,
+        after: result.after,
+        summary: result.summary,
+        distanceImprovementPercent: result.distanceImprovementPercent
+      });
+      this.explanation.set(resp.explanation || null);
+    } catch {
+      this.explanation.set(null);
     }
   }
 

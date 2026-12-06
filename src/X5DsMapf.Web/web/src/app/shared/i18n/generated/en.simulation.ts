@@ -47,6 +47,7 @@ export default {
   "simulation.error.run": "Failed to run the shift",
   "simulation.error.tooLong": "The simulation did not finish in time",
   "simulation.error.unknownPreset": "Unknown topology preset",
+  "simulation.explain.title": "AI explanation of the result",
   "simulation.export.moves": "Moves CSV",
   "simulation.export.planogram": "Planogram CSV",
   "simulation.export.routes": "Routes CSV",

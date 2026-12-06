@@ -32,6 +32,12 @@ export type OrderRouteModel = ApiSchema<'OrderRouteDto'>;
 /** Сводка «за счёт чего» оптимизация дала эффект */
 export type OptimizationSummaryModel = ApiSchema<'OptimizationSummaryDto'>;
 
+/** Запрос ИИ-объяснения результата оптимизации (числа «До/После» — с фронта) */
+export type ExplainRequestModel = ApiSchema<'ExplainRequestDto'>;
+
+/** ИИ-объяснение «До/После» — абзац живым языком (LLM или честный шаблон) */
+export type ExplainResponseModel = ApiSchema<'ExplainResponseDto'>;
+
 /** Запрос на прогон или оптимизацию (спец. simulation, 7) */
 export type SimulationRunRequestModel = ApiSchema<'SimulationRunRequestDto'>;
 

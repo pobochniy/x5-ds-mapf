@@ -80,3 +80,6 @@ IaC/nginx/conf/admin-allow-open.inc
 
 # Бандл миграций выкатки (publish-api.yml)
 efbundle
+
+# Локальные секреты (токены LLM и проч.) — не в git
+src/X5DsMapf.Api/appsettings.Local.json

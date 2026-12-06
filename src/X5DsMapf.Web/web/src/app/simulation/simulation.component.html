@@ -323,6 +323,13 @@
                 </div>
               </div>
 
+              @if (mode() === 'compare' && explanation(); as explainText) {
+                <div class="sim-ai-explain" id="sim-ai-explain">
+                  <div class="sim-ai-explain-label">{{ i18n.t('simulation.explain.title') }}</div>
+                  <p class="sim-ai-explain-text">{{ explainText }}</p>
+                </div>
+              }
+
               @if (mode() === 'compare' && effectBreakdown(); as eff) {
                 <div class="sim-effect" id="sim-effect">
                   <h3 class="sim-effect-title">{{ i18n.t('simulation.effect.title') }}</h3>

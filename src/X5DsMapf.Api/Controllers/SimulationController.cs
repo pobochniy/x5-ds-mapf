@@ -12,7 +12,7 @@ namespace X5DsMapf.Api.Controllers;
 /// </summary>
 [Route("api/[controller]/[action]")]
 [AllowAnonymous]
-public class SimulationController(SimulationService simulation) : ControllerBase
+public class SimulationController(SimulationService simulation, ExplanationService explanation) : ControllerBase
 {
     /// <summary>Пресеты топологии: экспресс-даркстор у дома и крупный хаб</summary>
     [HttpGet]
@@ -33,4 +33,13 @@ public class SimulationController(SimulationService simulation) : ControllerBase
     [HttpPost]
     [Produces(typeof(SimulationOptimizeResponseDto))]
     public IActionResult Optimize([FromBody] SimulationRunRequestDto dto) => Ok(simulation.Optimize(dto));
+
+    /// <summary>
+    /// ИИ-объяснение результата «До / После» одним абзацем (фича витрины, product/hypotheses H8):
+    /// LLM, если задан токен в локальном секрете, иначе честный шаблон из тех же чисел.
+    /// </summary>
+    [HttpPost]
+    [Produces(typeof(ExplainResponseDto))]
+    public async Task<IActionResult> Explain([FromBody] ExplainRequestDto dto, CancellationToken ct) =>
+        Ok(new ExplainResponseDto { Explanation = await explanation.Generate(dto, ct) });
 }

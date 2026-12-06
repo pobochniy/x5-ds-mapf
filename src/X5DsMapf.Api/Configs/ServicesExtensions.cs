@@ -77,6 +77,7 @@ public static class ServicesExtensions
         services.AddOptions<AssistantOptions>().Bind(config.GetSection("AssistantOptions"));
         services.AddOptions<ModelBreakerOptions>().Bind(config.GetSection("ModelBreakerOptions"));
         services.AddOptions<SpendOptions>().Bind(config.GetSection("SpendOptions"));
+        services.AddOptions<ExplanationOptions>().Bind(config.GetSection("ExplanationOptions"));
 
         return services;
     }
@@ -427,6 +428,9 @@ public static class ServicesExtensions
         services.AddTransient<DialogEvaluationService>();
         services.AddTransient<TelegramService>();
         services.AddTransient<SimulationService>();
+        // ИИ-объяснение оптимизации: typed-клиент — HttpClient приезжает в конструктор,
+        // ApiKey пустой (демо) => честный шаблон без сети
+        services.AddHttpClient<ExplanationService>();
 
         // Суточная чистка приглашений — в пространства и в админку, — заброшенных пространств
         // и трасс ассистента (спец. authorization, 6.2 и 8; admin, 3.4; assistant, 13.1)

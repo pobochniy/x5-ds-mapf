@@ -274,3 +274,22 @@ public class SimulationOptimizeResponseDto
     /// <summary>Во сколько процентов сократился средний пробег (отрицательное — вырос)</summary>
     public double DistanceImprovementPercent { get; set; }
 }
+
+/// <summary>
+/// Запрос ИИ-объяснения результата оптимизации: фронт присылает обратно те же числа,
+/// что лежат в ответе Optimize (сводку и метрики «до/после»), — сервер не пересчитывает
+/// смену, а лишь переводит её в живой абзац. Поэтому эндпоинт дёшев и stateless.
+/// </summary>
+public class ExplainRequestDto
+{
+    public SimulationMetricsDto Before { get; set; } = new();
+    public SimulationMetricsDto After { get; set; } = new();
+    public OptimizationSummaryDto Summary { get; set; } = new();
+    public double DistanceImprovementPercent { get; set; }
+}
+
+/// <summary>ИИ-объяснение «До / После» — один абзац живым языком (LLM или честный шаблон)</summary>
+public class ExplainResponseDto
+{
+    public string Explanation { get; set; } = string.Empty;
+}

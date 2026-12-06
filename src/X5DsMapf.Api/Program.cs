@@ -13,6 +13,11 @@ var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 var config = builder.Configuration;
 
+// Локальный секрет (в git не попадает, см. .gitignore): токены для локальной разработки —
+// ИИ-объяснение оптимизации (ExplanationOptions) и прочее. Файла нет — приложение работает
+// как есть: пустой ApiKey — честный шаблон без сети, демо-стенд не зависит от секрета.
+config.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
+
 services.ConfigureServices(config);
 services.AddHttpContextAccessor();
 

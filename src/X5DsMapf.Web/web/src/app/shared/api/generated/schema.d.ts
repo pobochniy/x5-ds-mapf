@@ -3430,6 +3430,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Simulation/Explain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["ExplainRequestDto"];
+                    "text/json": components["schemas"]["ExplainRequestDto"];
+                    "application/*+json": components["schemas"]["ExplainRequestDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ExplainResponseDto"];
+                        "application/json": components["schemas"]["ExplainResponseDto"];
+                        "text/json": components["schemas"]["ExplainResponseDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Users/GetProfiles": {
         parameters: {
             query?: never;
@@ -4517,6 +4560,16 @@ export interface components {
         DialogStopReason: 0 | 1 | 2 | 3;
         EmailTokenDto: {
             token: string;
+        };
+        ExplainRequestDto: {
+            before: components["schemas"]["SimulationMetricsDto"];
+            after: components["schemas"]["SimulationMetricsDto"];
+            summary: components["schemas"]["OptimizationSummaryDto"];
+            /** Format: double */
+            distanceImprovementPercent: number;
+        };
+        ExplainResponseDto: {
+            explanation: string;
         };
         ExternalCodeDto: {
             code?: string | null;
