@@ -6,30 +6,30 @@ README.md: skip
 accounts.md:
   "Зачем": skip
   "Где это в коде": skip
-  "Входы аккаунта": { article: account, hash: 6217ca697555b9a1 }
-  "Логин": { article: account, hash: 630e58554bc901be }
-  "Правила": { article: account, hash: 4823897b6542a7f5 }
-  "Автоматический логин": { article: account, hash: f287adf079107a2e }
-  "Смена логина": { article: account, hash: 5a0c8bd3bcaa8e16 }
-  "Кнопки": { article: account, hash: 45a489ba62507c01 }
+  "Входы аккаунта": skip
+  "Логин": skip
+  "Правила": skip
+  "Автоматический логин": skip
+  "Смена логина": skip
+  "Кнопки": skip
   "Telegram — «Log In with Telegram» во всплывающем окне": skip
   "Не занята": skip
-  "Возврат и первый экран": { article: account, hash: 3b75f881dcd84c54 }
+  "Возврат и первый экран": skip
   "Ответ сервера": skip
-  "В mini-app": { article: account, hash: 62821b393a08a916 }
-  "Профиль: «Основное» и «Вход и привязки»": { article: account, hash: 298991d5a6538bfa }
-  "Когда": { article: account, hash: ebcd0a9611c410eb }
-  "Что переносится, а что нет": { article: account, hash: fd0c5605a318b722 }
-  "Экран слияния": { article: account, hash: 0520b92c3e500d9d }
+  "В mini-app": skip
+  "Профиль: «Основное» и «Вход и привязки»": skip
+  "Когда": skip
+  "Что переносится, а что нет": skip
+  "Экран слияния": skip
   "Сервер": skip
-  "Задать и сменить": { article: account, hash: 37c83d28898ab3f4 }
-  "Восстановление: три пути": { article: account, hash: c927ef845573a16c }
-  "Через привязанный вход": { article: account, hash: 39fa247dded2fb1b }
-  "По почте": { article: account, hash: 4bc3c3e709a6b0eb }
-  "Через поддержку — в админке": { article: account, hash: 938e37800b095d11 }
-  "Подтверждение владения": { article: account, hash: 862f293e71fa2456 }
-  "Удаление аккаунта": { article: account, hash: 51e10f8be786f984 }
-  "Как удаляется аккаунт": { article: account, hash: 7009f1c7b1d62135 }
+  "Задать и сменить": skip
+  "Восстановление: три пути": skip
+  "Через привязанный вход": skip
+  "По почте": skip
+  "Через поддержку — в админке": skip
+  "Подтверждение владения": skip
+  "Удаление аккаунта": skip
+  "Как удаляется аккаунт": skip
   "Модель данных": skip
   "API": skip
   "Что меняется в смежных документах": skip
@@ -41,39 +41,39 @@ accounts.md:
 admin.md: skip
 
 assistant.md:
-  "Концепция": { article: assistant, hash: 348be9c016d3a8b9 }
+  "Концепция": skip
   "Точка входа и раскладка": skip
-  "Строка ввода на главной": { article: assistant, hash: bfd62ac98788a8ab }
-  "Страница чата": { article: assistant, hash: 1a7929e63e2aa49f }
-  "Один ход и растущий бюджет": { article: assistant, hash: dcce72bf10df6e9c }
-  "Что ассистент умеет": { article: assistant, hash: 220b681c11249090 }
+  "Строка ввода на главной": skip
+  "Страница чата": skip
+  "Один ход и растущий бюджет": skip
+  "Что ассистент умеет": skip
   "Согласие репликой, а не нажатием": skip
-  "Уточняющий вопрос": { article: assistant, hash: c2ce659ee1eb05b8 }
+  "Уточняющий вопрос": skip
   "Состояние хода живёт в базе, а не в памяти процесса": skip
-  "Ожидание не протухает, но стареет": { article: assistant, hash: 10f671167c56e8c7 }
-  "Голос": { article: assistant, hash: 8b52389f7dc6385d }
-  "Поведение и контракт": { article: assistant, hash: df5c3ce537ba3d15 }
+  "Ожидание не протухает, но стареет": skip
+  "Голос": skip
+  "Поведение и контракт": skip
   "Чем расшифровывать": skip
-  "В интерфейсе": { article: assistant, hash: 75b76ea2ad59e4cb }
+  "В интерфейсе": skip
   "Каталог инструментов": skip
   "Как раздел проекта добавляет свои инструменты": skip
   "Гигиена цикла и лимиты": skip
-  "Права и недоверенный ввод": { article: assistant, hash: 1718248e1d638d6b }
-  "Время и часовой пояс": { article: assistant, hash: fdb0b129ebf06472 }
+  "Права и недоверенный ввод": skip
+  "Время и часовой пояс": skip
   "Поиск и контекст": skip
   "Хранение: тред, прогоны, компакция": skip
-  "Один тред на пару «человек + пространство»": { article: assistant, hash: 23b9a92a22446145 }
+  "Один тред на пару «человек + пространство»": skip
   "Сообщения": skip
   "Прогоны": skip
   "Компакция длинного контекста": skip
-  "Память о человеке": { article: assistant, hash: 1620fa352952cdf5 }
+  "Память о человеке": skip
   "Наблюдаемость: трасса, метрики, расход и лимиты": skip
   "Трасса прогона": skip
-  "«Показать ход мысли»": { article: assistant, hash: e3743b2cff549061 }
+  "«Показать ход мысли»": skip
   "Что куда уезжает": skip
   "Метрики": skip
   "Учёт расхода — без баланса": skip
-  "Лимит расхода на пространство": { article: assistant, hash: b8b1a2efad829226 }
+  "Лимит расхода на пространство": skip
   "API": skip
   "Решение": skip
   "Как это устроено": skip
@@ -88,25 +88,25 @@ assistant.md:
   "Где это в коде": skip
 
 authorization.md:
-  "Концепция авторизации": { article: workspace, hash: 232e36db0cd51a1f }
-  "Права (`PermissionEnum`)": { article: workspace, hash: 8fc876b92649dfaa }
+  "Концепция авторизации": skip
+  "Права (`PermissionEnum`)": skip
   "Контекст пространства": skip
   "JWT": skip
   "Перевыпуск сессии": skip
   "Права — из базы на каждом запросе": skip
-  "Регистрация и создание пространства": { article: workspace, hash: bf0bf0a12117d036 }
+  "Регистрация и создание пространства": skip
   "Пространство: модель данных": skip
-  "Выдача прав участникам": { article: workspace, hash: 1fe62c911f0be315 }
-  "Приглашения по ссылке": { article: workspace, hash: 6a26f6287d9e86a9 }
-  "Выдача": { article: workspace, hash: b0b5c5cdbf57cad9 }
-  "Жизненный цикл": { article: workspace, hash: d3964ad4c16c5e6e }
-  "Лендинг `/invite/:token`": { article: workspace, hash: 19cc3ccf9f483859 }
-  "Тексты отказов": { article: workspace, hash: 8f961e90c675ba00 }
-  "Переключение и основное пространство (Primary Workspace)": { article: workspace, hash: 57e2bd2bf410f1c7 }
-  "`Profile.PrimaryWorkspaceId` — требования": { article: workspace, hash: 0ec11387316769a3 }
-  "Страница настроек пространств": { article: workspace, hash: 0b498c9850c82c04 }
-  "Страница участников": { article: workspace, hash: 6af8a29811f40546 }
-  "Выход из пространства и фоновая очистка": { article: workspace, hash: 91c2b4afa42eb936 }
+  "Выдача прав участникам": skip
+  "Приглашения по ссылке": skip
+  "Выдача": skip
+  "Жизненный цикл": skip
+  "Лендинг `/invite/:token`": skip
+  "Тексты отказов": skip
+  "Переключение и основное пространство (Primary Workspace)": skip
+  "`Profile.PrimaryWorkspaceId` — требования": skip
+  "Страница настроек пространств": skip
+  "Страница участников": skip
+  "Выход из пространства и фоновая очистка": skip
   "API (сводка)": skip
   "Решения шаблона": skip
   "Устройство в коде и точки расширения": skip
@@ -117,16 +117,16 @@ home.md:
   "Зачем": skip
   "Оболочка": skip
   "Главная страница (`/`)": skip
-  "Главная для гостя": { article: home, hash: 6380620e9161a38c }
-  "Главная для вошедшего": { article: home, hash: 5b9e7c7719f558c1 }
-  "Плашка «У вас пока нет пространства»": { article: workspace, hash: 96f8a5c38449231c }
-  "Строка ассистента на главной": { article: assistant, hash: aacad0080a097a3a }
-  "Шапка": { article: home, hash: 495c312a9f41d1f8 }
-  "Переключатель пространства в шапке": { article: workspace, hash: 6163ad9a394fbd38 }
-  "Кнопка «Выйти» в шапке": { article: account, hash: 45ecb4226433a18a }
-  "Сессия истекла": { article: account, hash: 315e6e687c9e8fe4 }
-  "Боковое меню": { article: home, hash: b26e68e7f217ec13 }
-  "Язык интерфейса": { article: account, hash: fbaa565075dbbe59 }
+  "Главная для гостя": skip
+  "Главная для вошедшего": skip
+  "Плашка «У вас пока нет пространства»": skip
+  "Строка ассистента на главной": skip
+  "Шапка": skip
+  "Переключатель пространства в шапке": skip
+  "Кнопка «Выйти» в шапке": skip
+  "Сессия истекла": skip
+  "Боковое меню": skip
+  "Язык интерфейса": skip
   "Маршруты верхнего уровня": skip
   "Всплывающие плашки (`shared/alerts`)": skip
   "Сервер": skip
