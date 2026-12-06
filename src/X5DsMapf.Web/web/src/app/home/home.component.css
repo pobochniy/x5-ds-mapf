@@ -1,0 +1,156 @@
+/* Промо-лендинг главной. Цвета — только через --bs-* переменные, чтобы страница
+   жила и в светлой, и в тёмной теме системы (правила продукта, specs/product.md).
+   Адаптив — clamp() для крупного текста и Bootstrap-сетка в разметке. */
+
+.promo {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 3vw, 2rem) 4rem;
+}
+
+/* ── Герой ── */
+
+.promo-hero {
+  padding-block: clamp(1rem, 3vw, 2.5rem) clamp(1.5rem, 4vw, 3rem);
+}
+
+.promo-eyebrow {
+  margin-bottom: 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bs-primary);
+}
+
+.promo-title {
+  margin-bottom: 1rem;
+  font-weight: 700;
+  font-size: clamp(2rem, 5.5vw, 3.4rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--bs-body-color);
+}
+
+.promo-subtitle {
+  max-width: 46rem;
+  margin-bottom: 1.75rem;
+  font-size: clamp(1.05rem, 2.2vw, 1.3rem);
+  line-height: 1.5;
+  color: var(--bs-secondary-color);
+}
+
+.promo-cta .btn {
+  min-width: 15rem;
+}
+
+/* ── Секции ── */
+
+.promo-h2 {
+  margin-bottom: 1rem;
+  font-weight: 700;
+  font-size: clamp(1.4rem, 3vw, 1.9rem);
+  color: var(--bs-body-color);
+}
+
+.promo-problem,
+.promo-features,
+.promo-steps {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+}
+
+.promo-lead {
+  font-size: clamp(1.05rem, 2vw, 1.2rem);
+  line-height: 1.55;
+  color: var(--bs-body-color);
+}
+
+.promo-body {
+  max-width: 60rem;
+  line-height: 1.65;
+  color: var(--bs-secondary-color);
+}
+
+/* ── Цифры и карточки ── */
+
+.promo-stat,
+.promo-card,
+.promo-step {
+  padding: 1.25rem 1.25rem;
+  background: var(--bs-tertiary-bg);
+  border: 1px solid var(--bs-border-color);
+  border-radius: 1rem;
+}
+
+.promo-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.promo-stat-num {
+  font-size: clamp(2rem, 5vw, 2.8rem);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--bs-primary);
+}
+
+.promo-stat-label {
+  font-size: 0.9rem;
+  line-height: 1.4;
+  color: var(--bs-secondary-color);
+}
+
+.promo-card-title,
+.promo-step-title {
+  margin-bottom: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--bs-body-color);
+}
+
+.promo-card-text,
+.promo-step-text {
+  margin-bottom: 0;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  color: var(--bs-secondary-color);
+}
+
+/* ── Шаги ── */
+
+.promo-step {
+  position: relative;
+  padding-top: 1.5rem;
+}
+
+.promo-step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: 0.75rem;
+  font-weight: 700;
+  color: var(--bs-white);
+  background: var(--bs-primary);
+  border-radius: 50%;
+}
+
+/* ── Подвал ── */
+
+.promo-footer {
+  margin-top: clamp(2.5rem, 6vw, 4rem);
+  padding-top: 2rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.promo-note {
+  max-width: 44rem;
+  margin-inline: auto;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--bs-secondary-color);
+}

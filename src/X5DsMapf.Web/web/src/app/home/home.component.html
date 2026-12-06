@@ -1,28 +1,106 @@
-<div class="home-container">
-  <h1>{{ i18n.t('core.app.title') }}</h1>
-
-  @if (userService.profile(); as profile) {
-    <p>{{ i18n.t('home.welcome', { name: profile.userName }) }}</p>
-    @if (noWorkspace()) {
-      <div class="alert alert-info" id="no-workspace">
-        <p class="mb-2">{{ i18n.t('home.noWorkspace.text') }}</p>
-        <a routerLink="/workspace/settings" class="btn btn-primary">{{ i18n.t('home.noWorkspace.create') }}</a>
-      </div>
-    } @else {
-      <!-- Ассистент — внутри пространства (спец. assistant, 2): без него строке некуда вести -->
-      <home-assistant-input></home-assistant-input>
-      @if (canInvite()) {
-        <a routerLink="/workspace/members" class="btn btn-outline-primary mb-3" id="invite-members">{{ i18n.t('home.inviteMembers') }}</a>
-      }
-    }
-    <nav>
-      <a [routerLink]="['/profile/edit']">{{ i18n.t('core.nav.profile') }}</a>
-    </nav>
-    <button type="button" class="btn btn-outline-secondary mt-3" (click)="logout()">{{ i18n.t('core.nav.logOut') }}</button>
-  } @else {
-    <div class="d-flex gap-3 mt-3">
-      <a [routerLink]="['/auth/register']" class="btn btn-primary btn-lg px-4">{{ i18n.t('home.register') }}</a>
-      <a [routerLink]="['/auth/login']" class="btn btn-outline-secondary btn-lg px-4">{{ i18n.t('home.logIn') }}</a>
+<div class="promo">
+  <!-- ── Герой: что это, зачем и сколько даёт — за 5 секунд (гипотеза H1) ── -->
+  <header class="promo-hero text-center">
+    <p class="promo-eyebrow">{{ i18n.t('home.hero.eyebrow') }}</p>
+    <h1 class="promo-title">{{ i18n.t('home.hero.title') }}</h1>
+    <p class="promo-subtitle mx-auto">{{ i18n.t('home.hero.subtitle') }}</p>
+    <div class="promo-cta d-flex flex-wrap gap-3 justify-content-center">
+      <a routerLink="/simulation" class="btn btn-primary btn-lg px-4" id="promo-run">{{ i18n.t('home.hero.cta') }}</a>
+      <a routerLink="/help" class="btn btn-outline-secondary btn-lg px-4">{{ i18n.t('home.hero.ctaSecondary') }}</a>
     </div>
-  }
+  </header>
+
+  <!-- ── Три цифры: измеримая польза крупно ── -->
+  <div class="promo-stats row g-3 text-center">
+    <div class="col-12 col-md-4">
+      <div class="promo-stat h-100">
+        <span class="promo-stat-num">−20%</span>
+        <span class="promo-stat-label">{{ i18n.t('home.stats.saving') }}</span>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="promo-stat h-100">
+        <span class="promo-stat-num">2</span>
+        <span class="promo-stat-label">{{ i18n.t('home.stats.formats') }}</span>
+      </div>
+    </div>
+    <div class="col-12 col-md-4">
+      <div class="promo-stat h-100">
+        <span class="promo-stat-num">3D</span>
+        <span class="promo-stat-label">{{ i18n.t('home.stats.threeD') }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Что это и зачем ── -->
+  <section class="promo-problem">
+    <h2 class="promo-h2">{{ i18n.t('home.problem.title') }}</h2>
+    <p class="promo-lead">{{ i18n.t('home.problem.lead') }}</p>
+    <p class="promo-body">{{ i18n.t('home.problem.body') }}</p>
+  </section>
+
+  <!-- ── Что внутри: возможности ── -->
+  <section class="promo-features">
+    <h2 class="promo-h2 text-center">{{ i18n.t('home.features.title') }}</h2>
+    <div class="row g-3">
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="promo-card h-100">
+          <h3 class="promo-card-title">{{ i18n.t('home.features.hall.name') }}</h3>
+          <p class="promo-card-text">{{ i18n.t('home.features.hall.text') }}</p>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="promo-card h-100">
+          <h3 class="promo-card-title">{{ i18n.t('home.features.congestion.name') }}</h3>
+          <p class="promo-card-text">{{ i18n.t('home.features.congestion.text') }}</p>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="promo-card h-100">
+          <h3 class="promo-card-title">{{ i18n.t('home.features.optimize.name') }}</h3>
+          <p class="promo-card-text">{{ i18n.t('home.features.optimize.text') }}</p>
+        </div>
+      </div>
+      <div class="col-12 col-sm-6 col-xl-3">
+        <div class="promo-card h-100">
+          <h3 class="promo-card-title">{{ i18n.t('home.features.metrics.name') }}</h3>
+          <p class="promo-card-text">{{ i18n.t('home.features.metrics.text') }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Как это работает: три шага ── -->
+  <section class="promo-steps">
+    <h2 class="promo-h2 text-center">{{ i18n.t('home.steps.title') }}</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-4">
+        <div class="promo-step h-100">
+          <span class="promo-step-num">1</span>
+          <h3 class="promo-step-title">{{ i18n.t('home.steps.s1.name') }}</h3>
+          <p class="promo-step-text">{{ i18n.t('home.steps.s1.text') }}</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="promo-step h-100">
+          <span class="promo-step-num">2</span>
+          <h3 class="promo-step-title">{{ i18n.t('home.steps.s2.name') }}</h3>
+          <p class="promo-step-text">{{ i18n.t('home.steps.s2.text') }}</p>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="promo-step h-100">
+          <span class="promo-step-num">3</span>
+          <h3 class="promo-step-title">{{ i18n.t('home.steps.s3.name') }}</h3>
+          <p class="promo-step-text">{{ i18n.t('home.steps.s3.text') }}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Финальный призыв ── -->
+  <footer class="promo-footer text-center">
+    <a routerLink="/simulation" class="btn btn-primary btn-lg px-4" id="promo-open">{{ i18n.t('home.footer.cta') }}</a>
+    <p class="promo-note mt-3">{{ i18n.t('home.footer.note') }}</p>
+  </footer>
 </div>

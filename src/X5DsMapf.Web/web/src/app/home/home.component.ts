@@ -1,41 +1,25 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
-import { UserService } from '../shared/core/user.service';
-import { PermissionsService } from '../shared/services/permissions.service';
-import { PermissionEnum } from '../shared/enums/permission.enum';
-import { HomeAssistantInputComponent } from './assistant-input/assistant-input.component';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { injectI18n } from '../shared/i18n/inject-i18n';
 import { HOME_SCOPES } from './home.scopes';
 
+/**
+ * Главная — промо-лендинг для жюри хакатона. Отвечает «что это, зачем и сколько даёт»
+ * за пять секунд и ведёт кнопкой в симулятор (гипотеза H1, product/hypotheses.md).
+ *
+ * Шаблонные «Регистрация / Войти», приветствие, пространство и приглашения с главной убраны:
+ * симулятор публичный и stateless, аккаунт жюри не нужен, а форма регистрации на первом
+ * экране считывалась как «сырой шаблон». Код разделов /auth, /workspace, /profile, /assistant
+ * в репозитории остаётся (удаление — после защиты, на отдельной ветке, см. product/PO-analysis.md);
+ * вошедшему доступ к профилю и пространствам даёт шапка (top-nav), а не главная.
+ */
 @Component({
   selector: 'app-home',
   templateUrl: './home.component.html',
   styleUrl: './home.component.css',
-  imports: [RouterLink, HomeAssistantInputComponent],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent {
   protected readonly i18n = injectI18n(...HOME_SCOPES);
-  protected readonly userService = inject(UserService);
-  private readonly permissions = inject(PermissionsService);
-  private readonly router = inject(Router);
-
-  /**
-   * Пространств нет — пропустил шаг при регистрации или ушёл из всех: одна плашка
-   * с кнопкой на создание (спец. authorization, 3, п. 3)
-   */
-  protected readonly noWorkspace = computed(() => this.userService.workspaceIds().length === 0);
-
-  /**
-   * Пространство одно — зовём остальных. Только тем, у кого есть право выдать ссылку:
-   * без него на странице участников формы приглашения нет, и кнопка обещала бы не то
-   */
-  protected readonly canInvite = computed(() =>
-    this.userService.workspaceIds().length === 1
-    && this.permissions.permissions().includes(PermissionEnum.WorkspaceMemberCrud));
-
-  async logout() {
-    await this.userService.logOut();
-    await this.router.navigateByUrl('/auth/login');
-  }
 }

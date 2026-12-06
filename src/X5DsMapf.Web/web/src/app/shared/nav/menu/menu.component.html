@@ -7,23 +7,15 @@
     <li routerLinkActive="link-active" [routerLinkActiveOptions]="{ exact: true }">
       <a routerLink="/" (click)="onItemClick()"><svg [appIcon]="icons.House"></svg>{{ i18n.t('core.nav.home') }}</a>
     </li>
-    @if (userService.isAuthenticated) {
-      <li routerLinkActive="link-active">
-        <a routerLink="/profile" (click)="onItemClick()"><svg [appIcon]="icons.CircleUser"></svg>{{ i18n.t('core.nav.profile') }}</a>
-      </li>
-    }
-    @if (canSeeMembers()) {
-      <li routerLinkActive="link-active">
-        <a routerLink="/workspace/members" (click)="onItemClick()"><svg [appIcon]="icons.Users"></svg>{{ i18n.t('core.nav.members') }}</a>
-      </li>
-    }
-    <!-- Справка — всем, и гостю: статьи общие (спец. help, 6.5) -->
-    <li routerLinkActive="link-active">
-      <a routerLink="/help" (click)="onItemClick()"><svg [appIcon]="icons.CircleQuestionMark"></svg>{{ i18n.t('core.nav.help') }}</a>
-    </li>
-    <!-- Симулятор даркстора — публичный демо-раздел хакатона, гостю тоже (спец. simulation, 8) -->
+    <!-- Симулятор даркстора — ядро продукта, публичный демо-раздел хакатона, гостю тоже
+         (спец. simulation, 8). Стоит вторым сразу после главной — это главное, что
+         показываем жюри -->
     <li routerLinkActive="link-active">
       <a routerLink="/simulation" (click)="onItemClick()"><svg [appIcon]="icons.Boxes"></svg>{{ i18n.t('core.nav.simulation') }}</a>
+    </li>
+    <!-- Справка — всем, и гостю: буклет для жюри о текущих возможностях (спец. help, 6.5) -->
+    <li routerLinkActive="link-active">
+      <a routerLink="/help" (click)="onItemClick()"><svg [appIcon]="icons.CircleQuestionMark"></svg>{{ i18n.t('core.nav.help') }}</a>
     </li>
   </ul>
 </nav>
