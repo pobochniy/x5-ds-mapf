@@ -229,6 +229,44 @@ describe('SimulationComponent', () => {
     expect(fixture.componentInstance['scene']()).not.toBeNull();
   });
 
+  it('should compare an edited layout with the original after a shift run', async () => {
+    await render();
+
+    // вход в режим правки: базовая линия зафиксирована (исходный прогон 51,8)
+    const edit = el.querySelector<HTMLInputElement>('#sim-edit')!;
+    edit.checked = true;
+    edit.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(fixture.componentInstance.baselineMetrics()?.averageDistanceMeters).toBe(51.8);
+
+    // «подвинуть» стеллаж и пересчитать смену как ухудшенную (55,4 против базовой 51,8)
+    fixture.componentInstance['editedTopology'] = structuredClone(fixture.componentInstance.runResult()!.topology);
+    api.run.mockResolvedValue({
+      ...runResponse(),
+      metrics: { ...runResponse().metrics, averageDistanceMeters: 55.4, congestionDelayPercent: 4 }
+    });
+    el.querySelector<HTMLButtonElement>('#sim-run')!.click();
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    // плашка «Твой зал против исходного»: 51,8 → 55,4, хуже — красная
+    const plate = el.querySelector('#sim-layout-compare');
+    expect(plate).not.toBeNull();
+    expect(plate!.textContent).toContain('Твой зал против исходного');
+    expect(plate!.textContent).toContain('51,8');
+    expect(plate!.textContent).toContain('55,4');
+    expect(plate!.classList.contains('sim-layout-worse')).toBe(true);
+
+    // «Сбросить правки» — плашка исчезает, базовая линия снята
+    await fixture.componentInstance.resetTopology();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(el.querySelector('#sim-layout-compare')).toBeNull();
+    expect(fixture.componentInstance.baselineMetrics()).toBeNull();
+  });
+
   it('should warn when the server refuses the run', async () => {
     await render(a => a.run.mockRejectedValue(
       serverRefusal(400, 'Топология не прошла проверку', 'simulation.error.invalidTopology')));

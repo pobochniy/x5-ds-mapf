@@ -159,5 +159,11 @@
   },
   "explain": {
     "title": "Result explanation"
+  },
+  "layoutCompare": {
+    "title": "Your layout vs the original",
+    "km": "km walked per picker per shift",
+    "kmNote": "recalculated for 8 h at simulation pace",
+    "optimize": "Optimize this layout"
   }
 }

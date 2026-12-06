@@ -100,6 +100,16 @@ export class SimulationComponent implements OnInit, OnDestroy {
   readonly runResult = signal<SimulationRunResponseModel | null>(null);
   readonly optimizeResult = signal<SimulationOptimizeResponseModel | null>(null);
 
+  /**
+   * Базовая линия «Твой зал против исходного» (tz-constructor-compare): метрики прогона
+   * ИСХОДНОГО пресета, captured в момент входа в режим правки зала. «После» — текущий
+   * runResult (прогон с правками). Сбрасывается при смене пресета/параметров и при «Сбросить правки»
+   */
+  readonly baselineMetrics = signal<SimulationMetricsModel | null>(null);
+  /** Прошёл ли прогон с правками конструктора: плашка сравнения показывается только после
+   *  реального прогона, а не в момент расстановки стеллажей (иначе было бы «69,1 → 69,1, 0%») */
+  readonly layoutRunDone = signal(false);
+
   /** ИИ-объяснение результата оптимизации — абзац живым языком; грузится отдельным
    *  запросом после Optimize, витрину «До/После» не блокирует (product/hypotheses H8) */
   readonly explanation = signal<string | null>(null);
@@ -155,6 +165,40 @@ export class SimulationComponent implements OnInit, OnDestroy {
 
     const run = this.runResult();
     return run == null ? null : { before: run.metrics, after: run.metrics, improvement: 0 };
+  });
+
+  /**
+   * «Твой зал против исходного» (product/tz-constructor-compare.md): базовая линия (исходный
+   * пресет) против текущего прогона с правками конструктора. Плашка видна только когда есть
+   * базовая линия, был прогон с правками (layoutRunDone) и мы НЕ в сравнении оптимизации
+   */
+  protected readonly layoutDelta = computed(() => {
+    const base = this.baselineMetrics();
+    const run = this.runResult();
+    if (base == null || run == null || !this.layoutRunDone() || this.optimizeResult() != null) return null;
+
+    const before = base.averageDistanceMeters;
+    const after = run.metrics.averageDistanceMeters;
+    if (before <= 0) return null;
+
+    const deltaPct = (after - before) / before * 100;
+    // Км за смену у сборщика: Δ пробег на заказ × заказов в час × 8 ч — тот же пересчёт, что на главной
+    const rate = run.metrics.ordersPerPickerHour || base.ordersPerPickerHour || 0;
+    const kmPerShift = (after - before) * rate * 8 / 1000;
+
+    return {
+      beforeDistance: before,
+      afterDistance: after,
+      deltaPct,
+      deltaAbs: Math.abs(deltaPct),
+      worse: deltaPct > 0.05,
+      better: deltaPct < -0.05,
+      beforeCongestion: base.congestionDelayPercent,
+      afterCongestion: run.metrics.congestionDelayPercent,
+      kmPerShift,
+      kmAbs: Math.abs(kmPerShift),
+      kmPlus: kmPerShift >= 0
+    };
   });
 
   /** Всего кадров в текущей сцене — для скраббера проигрывателя */
@@ -390,6 +434,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
     try {
       const result = await this.api.run(this.requestOf());
       this.runResult.set(result);
+      // прогон с правками конструктора «зачтён»: плашка «Твой зал против исходного»
+      // сверяет runResult с baselineMetrics (исходный пресет). Без правок флаг false
+      this.layoutRunDone.set(this.editedTopology != null);
       this.optimizeResult.set(null);
       this.paramsDirty.set(false);
       this.mode.set('run');
@@ -416,6 +463,18 @@ export class SimulationComponent implements OnInit, OnDestroy {
   // помечают параметры устаревшими: пересчёт — по кнопке, без рерана на каждый
   // клик по стрелке number-инпута
 
+  /**
+   * Включение режима правки зала: до первой правки (editedTopology == null) фиксируем
+   * базовую линию — метрики прогона ИСХОДНОГО пресета — для плашки «Твой зал против
+   * исходного» (tz-constructor-compare). Если правка уже идёт, базовую не переснимаем
+   */
+  protected onEditModeToggle(on: boolean): void {
+    if (on && this.editedTopology == null && this.runResult() != null) {
+      this.baselineMetrics.set(this.runResult()!.metrics);
+    }
+    this.editMode.set(on);
+  }
+
   /** Смена пресета: другой зал — карта обязана перестроиться; правки конструктора
    *  сброшены (иначе старая кастомная топология перебила бы новый пресет) */
   async onPresetChange(id: string): Promise<void> {
@@ -435,12 +494,19 @@ export class SimulationComponent implements OnInit, OnDestroy {
   private async applyScenarioChange(): Promise<void> {
     this.optimizeResult.set(null);
     this.paramsDirty.set(false);
+    // сценарий сменился — базовая линия «исходный пресет» больше не сравнима (сравнивать не с чем)
+    this.baselineMetrics.set(null);
+    this.layoutRunDone.set(false);
     await this.runShift();
   }
 
   /** Числовой параметр сменён — подсветим кнопку пересчёта */
   onParamInput(): void {
     this.paramsDirty.set(true);
+    // параметры (пикеры/заказы/семя) изменились — базовая линия больше не сравнима
+    // («до» должен быть прогон ИСХОДНОГО пресета на ТЕХ ЖЕ параметрах), плашку снимаем
+    this.baselineMetrics.set(null);
+    this.layoutRunDone.set(false);
   }
 
   /** 🎲: новое семя — другой поток заказов, пересчёт сразу (жалоба «всегда одно и то же видео») */
@@ -529,10 +595,15 @@ export class SimulationComponent implements OnInit, OnDestroy {
     this.frame.set(Math.max(0, Math.min(Math.round(frame), trace.length - 1)));
   }
 
-  /** Вернуть чистую топологию пресета — правки конструктора сбрасываются */
-  resetTopology(): void {
+  /** Вернуть чистую топологию пресета — правки конструктора сбрасываются. Повторно
+   *  прогоняем смену на исходной планировке, чтобы метрики вернуться к базовой линии
+   *  (критерий приёмки: «Сбросить правки» — плашка исчезает, метрики снова исходные) */
+  async resetTopology(): Promise<void> {
     this.editedTopology = null;
     this.topologyDirty.set(false);
+    this.baselineMetrics.set(null);
+    this.layoutRunDone.set(false);
+    await this.runShift();
   }
 
   // ── Витрина: сценарий для жюри ──

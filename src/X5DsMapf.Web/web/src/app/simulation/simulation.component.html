@@ -152,7 +152,7 @@
         </label>
         <label class="sim-switch" for="sim-edit">
           <input type="checkbox" id="sim-edit" [checked]="editMode()"
-                 (change)="editMode.set($any($event.target).checked)" />
+                 (change)="onEditModeToggle($any($event.target).checked)" />
           <span class="sim-switch-track"><span class="sim-switch-thumb"></span></span>
           <span class="sim-switch-label">{{ i18n.t('simulation.view.edit') }}</span>
         </label>
@@ -286,6 +286,33 @@
         <!-- ── Обзор: метрики + объяснение эффекта + экспорт ── -->
         @case ('overview') {
           <div class="sim-tab-body">
+            @if (layoutDelta(); as d) {
+              <div class="sim-layout-compare" id="sim-layout-compare"
+                   [class.sim-layout-worse]="d.worse" [class.sim-layout-better]="d.better">
+                <div class="sim-layout-title">{{ i18n.t('simulation.layoutCompare.title') }}</div>
+                <div class="sim-layout-row">
+                  <span class="sim-layout-key">{{ i18n.t('simulation.metrics.distance') }}</span>
+                  <span class="sim-layout-vals">{{ format(d.beforeDistance) }} → {{ format(d.afterDistance) }}</span>
+                  <span class="sim-layout-delta">{{ d.worse ? '▲' : '▼' }} {{ format(d.deltaAbs) }}%</span>
+                </div>
+                <div class="sim-layout-row sim-layout-row-dim">
+                  <span class="sim-layout-key">{{ i18n.t('simulation.metrics.congestion') }}</span>
+                  <span class="sim-layout-vals">{{ format(d.beforeCongestion) }}% → {{ format(d.afterCongestion) }}%</span>
+                </div>
+                <div class="sim-layout-km">
+                  ≈ {{ d.kmPlus ? '+' : '−' }}{{ format(d.kmAbs) }} {{ i18n.t('simulation.layoutCompare.km') }}
+                  <span class="sim-layout-km-note">{{ i18n.t('simulation.layoutCompare.kmNote') }}</span>
+                </div>
+                <div class="sim-layout-actions">
+                  <button type="button" class="sim-btn sim-btn-ghost" id="sim-layout-reset" (click)="resetTopology()">
+                    {{ i18n.t('simulation.edit.reset') }}
+                  </button>
+                  <button type="button" class="sim-btn sim-btn-primary" id="sim-layout-optimize" (click)="optimizeLayout()">
+                    {{ i18n.t('simulation.layoutCompare.optimize') }}
+                  </button>
+                </div>
+              </div>
+            }
             @if (metrics(); as m) {
               <div class="sim-cards" id="sim-metrics">
                 <div class="sim-card sim-card-hero">
