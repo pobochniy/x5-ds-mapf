@@ -203,6 +203,32 @@ describe('SimulationComponent', () => {
     expect(fixture.componentInstance['viewMode']()).toBe('2d');
   });
 
+  it('should exit the constructor when a shift is run after a layout edit', async () => {
+    await render();
+
+    // включить конструктор и «подвинуть» стеллаж: editedTopology заполнена, edit-режим включён
+    const edit = el.querySelector<HTMLInputElement>('#sim-edit')!;
+    edit.checked = true;
+    edit.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    // после render прогон на открытии завершён — scene() точно не null (runResult с topology задан)
+    const topo = fixture.componentInstance['scene']()!.topology;
+    fixture.componentInstance['editedTopology'] = structuredClone(topo);
+    expect(fixture.componentInstance['editMode']()).toBe(true);
+
+    // прогон — «коммит» правок: edit-режим должен выключиться, иначе draw() останется
+    // в edit-ветке с пустыми trace/heatmap — метрики есть, а зал гаснет (баг жюри-прогона)
+    el.querySelector<HTMLButtonElement>('#sim-run')!.click();
+    fixture.detectChanges();
+    await new Promise(resolve => setTimeout(resolve));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['editMode']()).toBe(false);
+    expect(el.querySelector<HTMLInputElement>('#sim-edit')!.checked).toBe(false);
+    expect(fixture.componentInstance['scene']()).not.toBeNull();
+  });
+
   it('should warn when the server refuses the run', async () => {
     await render(a => a.run.mockRejectedValue(
       serverRefusal(400, 'Топология не прошла проверку', 'simulation.error.invalidTopology')));

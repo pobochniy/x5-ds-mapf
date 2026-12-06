@@ -393,6 +393,10 @@ export class SimulationComponent implements OnInit, OnDestroy {
       this.optimizeResult.set(null);
       this.paramsDirty.set(false);
       this.mode.set('run');
+      // прогон — «коммит» правок конструктора: выходим из edit-режима, иначе draw()
+      // останется в edit-ветке (editedTopology != null) и покажет зал с пустыми
+      // trace/heatmap — метрики будут, а пикеров/троп/карты нет (баг жюри-прогона)
+      this.editMode.set(false);
       this.phase.set('before');
       this.frame.set(0);
       this.playing.set(true);
@@ -461,6 +465,9 @@ export class SimulationComponent implements OnInit, OnDestroy {
       const result = await this.api.optimize(this.requestOf());
       this.optimizeResult.set(result);
       this.mode.set('compare');
+      // оптимизация — тоже «коммит» правок: выходим из edit-режима, иначе «После»
+      // покажет edit-ветку без тредов/тепловой карты вместо оптимизированного зала
+      this.editMode.set(false);
       this.phase.set('after');
       // эффект оптимизации должен быть виден сразу: открываем «Обзор» с разбором
       // «как получен результат» и дельтами метрик До/После
@@ -545,6 +552,10 @@ export class SimulationComponent implements OnInit, OnDestroy {
     this.orderProfile.set(null);
     this.stockupShare.set(-1);
     this.optimizeResult.set(null);
+    // витрина — «чистая смена»: правки конструктора сброшены, тур идёт на пресете
+    // (иначе стеллаж, поставленный до тура, переживал его запуск — фидбек жюри)
+    this.editedTopology = null;
+    this.topologyDirty.set(false);
     this.mode.set('run');
     this.phase.set('before');
     this.showHeatmap.set(true);
