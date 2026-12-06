@@ -10,29 +10,62 @@
     </div>
   </header>
 
-  <!-- ── Три цифры: измеримая польза крупно ── -->
+  <!-- ── Три цифры: польза людям и магазину крупно ── -->
   <div class="promo-stats row g-3 text-center">
     <div class="col-12 col-md-4">
       <div class="promo-stat h-100">
-        <span class="promo-stat-num">−23%</span>
-        <span class="promo-stat-label">{{ i18n.t('home.stats.saving') }}</span>
+        <span class="promo-stat-num">{{ i18n.t('home.stats.walkNum') }}</span>
+        <span class="promo-stat-label">{{ i18n.t('home.stats.walk') }}</span>
       </div>
     </div>
     <div class="col-12 col-md-4">
       <div class="promo-stat h-100">
-        <span class="promo-stat-num">2</span>
-        <span class="promo-stat-label">{{ i18n.t('home.stats.formats') }}</span>
+        <span class="promo-stat-num">−13%</span>
+        <span class="promo-stat-label">{{ i18n.t('home.stats.speed') }}</span>
       </div>
     </div>
     <div class="col-12 col-md-4">
       <div class="promo-stat h-100">
-        <span class="promo-stat-num">3D</span>
-        <span class="promo-stat-label">{{ i18n.t('home.stats.threeD') }}</span>
+        <span class="promo-stat-num">+15%</span>
+        <span class="promo-stat-label">{{ i18n.t('home.stats.capacity') }}</span>
       </div>
     </div>
   </div>
 
-  <!-- ── Что это и зачем ── -->
+  <!-- ── Двойная польза: сборщику и магазину ── -->
+  <section class="promo-benefits">
+    <h2 class="promo-h2 text-center">{{ i18n.t('home.benefits.title') }}</h2>
+    <div class="row g-3">
+      <div class="col-12 col-md-6">
+        <div class="promo-benefit promo-benefit-people h-100">
+          <h3 class="promo-benefit-title">
+            <svg [appIcon]="icons.HeartPulse" [size]="22"></svg>
+            {{ i18n.t('home.benefits.people.name') }}
+          </h3>
+          <ul class="promo-benefit-list">
+            <li>{{ i18n.t('home.benefits.people.p1') }}</li>
+            <li>{{ i18n.t('home.benefits.people.p2') }}</li>
+            <li>{{ i18n.t('home.benefits.people.p3') }}</li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-12 col-md-6">
+        <div class="promo-benefit promo-benefit-retail h-100">
+          <h3 class="promo-benefit-title">
+            <svg [appIcon]="icons.TrendingUp" [size]="22"></svg>
+            {{ i18n.t('home.benefits.retail.name') }}
+          </h3>
+          <ul class="promo-benefit-list">
+            <li>{{ i18n.t('home.benefits.retail.p1') }}</li>
+            <li>{{ i18n.t('home.benefits.retail.p2') }}</li>
+            <li>{{ i18n.t('home.benefits.retail.p3') }}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── Зачем это ── -->
   <section class="promo-problem">
     <h2 class="promo-h2">{{ i18n.t('home.problem.title') }}</h2>
     <p class="promo-lead">{{ i18n.t('home.problem.lead') }}</p>

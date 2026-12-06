@@ -2,56 +2,72 @@
   "hero": {
     "eyebrow": "X5 Hackathon · Vibe Coding for Good",
     "title": "Darkstore Digital Twin",
-    "subtitle": "Rearrange the products on the shelves — and watch picker travel shrink. In live numbers, before you touch the real store.",
+    "subtitle": "Fewer kilometres for pickers, more orders for the store. Rearrange products in the simulator and see the effect in numbers before you touch the real floor.",
     "cta": "Run the simulator",
     "ctaSecondary": "How it works"
   },
   "stats": {
-    "saving": "travel saved after layout optimisation",
-    "formats": "store formats: neighbourhood express and large hub",
-    "threeD": "3D store right in the browser — no install"
+    "walkNum": "−2.7 km",
+    "walk": "less walking per shift for every picker",
+    "speed": "order picking time — the courier leaves sooner",
+    "capacity": "spare capacity: the same team handles more orders at peak"
+  },
+  "benefits": {
+    "title": "One rearrangement — two wins",
+    "people": {
+      "name": "For pickers — less strain",
+      "p1": "2.7 km less walking per shift",
+      "p2": "Heavy items 12 m from packing instead of 29: no more carrying 5-litre water across the floor",
+      "p3": "Fewer collisions in narrow aisles: 38% less congestion"
+    },
+    "retail": {
+      "name": "For the store — more orders",
+      "p1": "Travel per order −23%, picking time −13%",
+      "p2": "Spare capacity +15%: handle the peak without hiring or rebuilding the floor",
+      "p3": "Every change is tested on the twin — shelves move once the effect is already measured"
+    }
   },
   "problem": {
-    "title": "What it is and why",
-    "lead": "A darkstore is a delivery-only store. Pickers assemble orders across the floor, and most of their shift is walking to the shelves.",
-    "body": "Where a product sits decides how far a picker walks per shift. The simulator builds the store, runs shifts with a real order flow and counts: travel, congestion, orders per hour. The layout optimiser suggests where to place products itself — and shows the Before / After effect on live numbers."
+    "title": "Why it matters",
+    "lead": "A darkstore is a delivery-only store. A picker walks over 10 km per shift collecting orders — most of the job is walking to the shelves.",
+    "body": "Where a product sits decides both how tired a person gets and how many orders the store can handle. The simulator builds the store, runs a shift on an order flow and measures for real: travel, congestion, picking time. The layout optimiser suggests where to move products itself — and shows Before / After on the same order flow."
   },
   "features": {
     "title": "What's inside",
     "hall": {
-      "name": "Live 2D and 3D store",
-      "text": "Rotate the store and watch pickers move in real time"
+      "name": "Live store in 2D and 3D",
+      "text": "Rotate the store and watch pickers walk to the shelves"
     },
     "congestion": {
       "name": "Honest congestion",
-      "text": "Pickers collide in narrow aisles — just like in a real darkstore"
+      "text": "Pickers give way to each other in narrow aisles — like in a real darkstore"
     },
     "optimize": {
       "name": "Layout optimisation",
-      "text": "The algorithm lowers travel itself and hints what to move"
+      "text": "Fast movers and heavy items closer to packing, frequent pairs side by side"
     },
     "metrics": {
-      "name": "Before / After metrics",
-      "text": "Travel, congestion, orders per hour — in numbers, not words"
+      "name": "Before / After, explained",
+      "text": "Not just a number but the reason: what moved and what it gained"
     }
   },
   "steps": {
     "title": "How it works",
     "s1": {
       "name": "Pick a store",
-      "text": "Neighbourhood express or large hub — or build your own in the constructor"
+      "text": "Neighbourhood express or a large hub — or build your own in the editor"
     },
     "s2": {
       "name": "Run a shift",
-      "text": "Watch pickers assemble orders and where congestion builds up"
+      "text": "See where pickers lose metres and where congestion builds up"
     },
     "s3": {
       "name": "Optimise the layout",
-      "text": "One click — and compare Before and After on real numbers"
+      "text": "One click — and Before / After on the same order flow"
     }
   },
   "footer": {
     "cta": "Open the simulator",
-    "note": "Demo for the hackathon jury. Data is synthetic, but topologies and behaviour are modelled after public descriptions of real darkstores."
+    "note": "The data is synthetic: stores and behaviour are modelled on public descriptions of real darkstores. Figures come from the “Neighbourhood express” run, 4 pickers, 40 orders; kilometres per shift are scaled to 8 hours at the simulation's pace of 21 orders per hour."
   }
 }

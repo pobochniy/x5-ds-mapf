@@ -28,7 +28,13 @@ describe('HomeComponent (promo landing)', () => {
 
   it('should present the darkstore value proposition to a guest', () => {
     expect(el.querySelector('.promo-title')?.textContent).toContain('Цифровой двойник даркстора');
-    expect(el.textContent).toContain('пробег сборщиков');
+    expect(el.querySelector('.promo-subtitle')?.textContent).toContain('Меньше километров — сборщикам, больше заказов — магазину');
+  });
+
+  // Посыл продукта — двойная польза одной перестановки: людям и ритейлу
+  it('should show the double benefit: less walking for pickers and more orders for the store', () => {
+    expect(el.querySelector('.promo-benefit-people')?.textContent).toContain('2,7 км меньше пешком');
+    expect(el.querySelector('.promo-benefit-retail')?.textContent).toContain('Запас ёмкости +15%');
   });
 
   // Гипотеза H1: жюри за 5 секунд доходит до симулятора, а не упирается в форму регистрации

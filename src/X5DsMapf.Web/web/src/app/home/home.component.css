@@ -119,6 +119,58 @@
   color: var(--bs-secondary-color);
 }
 
+/* ── Двойная польза: сборщику и магазину ── */
+
+.promo-benefits {
+  margin-top: clamp(2rem, 5vw, 3.5rem);
+}
+
+.promo-benefit {
+  padding: 1.5rem;
+  border-radius: 1rem;
+  border: 1px solid var(--bs-border-color);
+  border-top-width: 4px;
+}
+
+.promo-benefit-people {
+  background: var(--bs-success-bg-subtle);
+  border-top-color: var(--bs-success);
+}
+
+.promo-benefit-retail {
+  background: var(--bs-primary-bg-subtle);
+  border-top-color: var(--bs-primary);
+}
+
+.promo-benefit-title {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.9rem;
+  font-size: clamp(1.1rem, 2.2vw, 1.3rem);
+  font-weight: 700;
+  color: var(--bs-body-color);
+}
+
+.promo-benefit-people .promo-benefit-title svg {
+  color: var(--bs-success);
+}
+
+.promo-benefit-retail .promo-benefit-title svg {
+  color: var(--bs-primary);
+}
+
+.promo-benefit-list {
+  margin-bottom: 0;
+  padding-left: 1.2rem;
+  line-height: 1.55;
+  color: var(--bs-body-color);
+}
+
+.promo-benefit-list li + li {
+  margin-top: 0.45rem;
+}
+
 /* ── Шаги ── */
 
 .promo-step {

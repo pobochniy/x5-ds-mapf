@@ -61,7 +61,7 @@ export default {
   "simulation.help.shift": "The shift runs until all orders are picked; simulation time is accelerated. Limit — 6 simulated hours. A real darkstore shift is 8–12 hours.",
   "simulation.hero.eyebrow": "Darkstore · MAPF · re-slotting",
   "simulation.hero.showcase": "Show demo",
-  "simulation.hero.tagline": "Simulate a picker shift, find where the store loses kilometres, and fix the planogram in one click. The metrics are honest: both phases are a full simulation on one order stream.",
+  "simulation.hero.tagline": "Find where pickers lose kilometres and the store loses orders — and fix the layout in one click. The metrics are honest: both phases are a full simulation on one order stream.",
   "simulation.hero.title": "Darkstore digital twin",
   "simulation.legend.cool": "Chilled",
   "simulation.legend.dry": "Dry zone",
